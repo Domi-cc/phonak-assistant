@@ -57,19 +57,23 @@ Das Protokoll der App wird zur Auswertung weitergegeben und läuft zusätzlich i
 - Ins Protokoll kommen nur Zahlen: wie viele Kalender und Termine, die Nummern, die Android den Kalendern und Terminen gibt, Uhrzeiten, und wie lang der angesagte Text war.
 - Die Nummern der angesagten Termine liegen im privaten Speicher der App. Titel werden nicht gespeichert.
 - Beschreibung und Ort eines Termins liest die App gar nicht erst.
-- Auf dem Bildschirm des Telefons zeigt die App die Namen der Kalender, ihre Konten und den Titel der nächsten Ansage.
+- Auf dem Bildschirm des Telefons zeigt die App die Namen der Kalender, ihre Konten und den Titel der nächsten Ansage: unter „Ansagen“ und auf der Startseite. Was die Startseite unter „Zuletzt“ auflistet, kommt aus dem Protokoll und nennt deshalb keinen Titel; eine Erinnerung heißt dort „Erinnerung an einen Termin“.
 - Die App geht für diese Funktion nicht ins Netz. Der Text einer Ansage geht an die Sprachausgabe des Telefons, wie bei jeder anderen Ansage der App.
 
 ## Bedienung
 
-Auf dem Bildschirm gibt es den Abschnitt „Kalender“. Zugeklappt zeigt er in einer Zeile, ob die Funktion an ist und wann die nächste Ansage kommt („keine Ansage in den nächsten 24 Stunden“, wenn keine ansteht). Aufgeklappt:
+Die Erinnerungen stehen in der App unter dem Menüpunkt „Ansagen“, in den Gruppen „Vor Terminen“ und „Kalender“. Die Startseite der App zeigt, was als Nächstes angesagt wird: die nächste Erinnerung oder die nächste Stundenansage, je nachdem, was früher kommt. Unter „Vor Terminen“:
 
 - der Schalter „Termine ansagen“,
-- ein Hinweis mit Knopf, falls die Berechtigung fehlt,
-- die Zeile „Nächste Ansage“ mit Uhrzeit und Titel, oder „keine in den nächsten 24 Stunden“,
-- die Liste der Kalender mit Haken, darunter klein das Konto,
+- die nächste Erinnerung, so wie sie gesagt wird: die Uhrzeit der Ansage, der Satz („In 10 Minuten: Zahnarzt“) und der Beginn des Termins. Steht keine an, steht dort „Kein Termin in den nächsten 24 Stunden.“; lässt sich der Kalender nicht lesen, steht das dort,
+- ein Hinweis mit Knopf, falls die Berechtigung fehlt („Erlauben“, oder „Android-Einstellungen“, wenn Android nicht mehr fragt),
 - der Knopf „Nächsten Termin jetzt ansagen“. Er sagt sofort den nächsten Termin der kommenden 24 Stunden an, zum Beispiel „Nächster Termin um 14 Uhr 30: Zahnarzt“ oder „Nächster Termin morgen um 9 Uhr: Zahnarzt“ (kurz vor Mitternacht kann es auch „übermorgen“ heißen). Gibt es keinen, sagt er „Kein Termin in den nächsten 24 Stunden“. Damit lässt sich prüfen, wie eine Ansage klingt und ob die richtigen Kalender gelesen werden. Während einer Sitzung oder eines Telefonats sagt der Knopf nichts.
-- der Knopf „Erinnerung testen“ (seit dem Build mit dem Abschnitt „Ansagen“). Er spielt die Erinnerung für den nächsten Termin genau so, wie sie zehn Minuten vorher klingt: „In 10 Minuten: Zahnarzt“. Gibt es in den nächsten 24 Stunden keinen Termin, sind die Ansagen aus, fehlt die Berechtigung oder lässt sich der Kalender nicht lesen, sagt er denselben Satz mit „Beispieltermin“; bei ausgeschalteten Ansagen fasst er den Kalender nicht an. Der Knopf ist immer da, auch wenn „Termine ansagen“ aus ist, und ändert nichts an dem, was geplant oder gemerkt ist. Wie laut eine Ansage ist, stellt der Abschnitt „Ansagen“ ein: [`../measurements/lautstaerke.md`](../measurements/lautstaerke.md).
+
+Ganz oben auf derselben Seite, in der Gruppe „Lautstärke“ direkt unter dem Regler, steht der Knopf „Erinnerung testen“. Er spielt die Erinnerung für den nächsten Termin genau so, wie sie zehn Minuten vorher klingt: „In 10 Minuten: Zahnarzt“. Gibt es in den nächsten 24 Stunden keinen Termin, sind die Ansagen aus, fehlt die Berechtigung oder lässt sich der Kalender nicht lesen, sagt er denselben Satz mit „Beispieltermin“; bei ausgeschalteten Ansagen fasst er den Kalender nicht an. Der Knopf ist immer da, auch wenn „Termine ansagen“ aus ist, und ändert nichts an dem, was geplant oder gemerkt ist. Wie laut eine Ansage ist, stellt der Regler über dem Knopf: [`../measurements/lautstaerke.md`](../measurements/lautstaerke.md).
+
+Unter jedem der beiden Knöpfe steht nach dem Drücken eine Zeile, die sagt, was daraus geworden ist, mit Uhrzeit: „Gesprochen“, oder warum nicht (in Gelb, wenn die Ansage übersprungen wurde; in Rot, wenn etwas fehlgeschlagen ist, zum Beispiel „Fehlgeschlagen · Kalender nicht lesbar“).
+
+Unter „Kalender“ steht die Liste der Kalender mit Haken, darunter klein das Konto, und daneben, wie viele gewählt sind.
 
 Über adb nennt `lara.STATUS` den Zustand als `calendar=off`, `on` oder `no_permission`. `lara.CALENDAR` plant neu und antwortet mit Zahlen. `lara.REHEARSE` entspricht dem Knopf „Erinnerung testen“. Alles steht in [`docs/adb-control.md`](../adb-control.md).
 
@@ -112,6 +116,6 @@ Nichts davon ist bisher auf dem Telefon gelaufen. In dieser Reihenfolge:
 11. Eine Ansage während eines Telefonats und während es klingelt: `calendar_waiting` mit `why=phone_call`, die Ansage nach dem Auflegen.
 12. Eine Ansage, während Musik läuft.
 13. Das Hörgerät ist nicht verbunden: `announce_skipped`, und keine Wiederholung.
-14. Die Berechtigung in den Android-Einstellungen entziehen: Der Abschnitt zeigt „Kalender-Berechtigung fehlt“, im Protokoll steht `calendar_no_permission`, und nichts stürzt ab.
+14. Die Berechtigung in den Android-Einstellungen entziehen: Unter „Ansagen“ steht „Kalender-Berechtigung fehlt“, im Protokoll steht `calendar_no_permission`, und nichts stürzt ab.
 15. Neustart des Telefons und Update der App: Wird neu geplant, und wird nichts doppelt angesagt? Liegt ein Termin in der Zeit, in der das Telefon aus war, steht danach `calendar_missed` im Protokoll.
 16. `lara.STATUS` und `lara.CALENDAR` über adb.

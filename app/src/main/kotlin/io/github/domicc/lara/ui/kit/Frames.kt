@@ -114,7 +114,6 @@ fun Hairline(modifier: Modifier = Modifier, rule: Rule = Rule.Standard) {
  * @param hero the heading is the one large sentence of the start screen ("Lara hört zu")
  * @param stop ends the heading with a full stop in the colour of this tone; pass the heading
  * without it
- * @param subline one quiet line under the heading, in the monospace face (the build of the app)
  */
 @Composable
 fun BracketFrame(
@@ -124,7 +123,6 @@ fun BracketFrame(
     note: String? = null,
     hero: Boolean = false,
     stop: Tone? = null,
-    subline: String? = null,
     content: @Composable () -> Unit,
 ) {
     val tokens = LaraTheme.tokens
@@ -139,7 +137,8 @@ fun BracketFrame(
                     start = { Caps(eyebrow, LaraType.eyebrow, tokens.eyebrow) },
                     end = {
                         if (note != null) {
-                            Caps(note, LaraType.note, MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 2)
+                            // three lines: the build line of the start screen has three parts, and none of them may be left out
+                            Caps(note, LaraType.note, MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 3)
                         }
                     },
                 )
@@ -148,21 +147,7 @@ fun BracketFrame(
                 // The hero's line is as high as its type (48 on 48), tighter than the face is built.
                 // Compose then keeps the face's own room above the first line, about 4 dp more.
                 if (eyebrow != null) Spacer(Modifier.height(if (hero) 8.dp else 12.dp))
-                val style = if (hero) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineLarge
-                val stopColor = stop?.color()
-                Text(
-                    buildAnnotatedString {
-                        append(heading)
-                        if (stopColor != null) withStyle(SpanStyle(color = stopColor)) { append(".") }
-                    },
-                    modifier = Modifier.semantics { heading() },
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = style.copy(lineBreak = LineBreak.Heading),
-                )
-                if (subline != null) {
-                    Spacer(Modifier.height(4.dp))
-                    DotLine(subline, LaraType.monoBody, MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                FrameHeading(heading, hero = hero, stop = stop)
                 Spacer(Modifier.height(if (hero) 12.dp else 20.dp))
             }
             content()
@@ -172,6 +157,28 @@ fun BracketFrame(
             .drawBehind { brackets(bracket) }
             .padding(horizontal = LaraGrid.inset, vertical = 20.dp),
         measurePolicy = SpareColumn,
+    )
+}
+
+/**
+ * The heading of a [BracketFrame] by itself, for a frame that lays out its head itself: a
+ * page that leaves the heading out where the screen is too short for it ("Debug").
+ *
+ * @param hero the one large sentence of the start screen
+ * @param stop ends the heading with a full stop in the colour of this tone
+ */
+@Composable
+fun FrameHeading(text: String, modifier: Modifier = Modifier, hero: Boolean = false, stop: Tone? = null) {
+    val style = if (hero) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineLarge
+    val stopColor = stop?.color()
+    Text(
+        buildAnnotatedString {
+            append(text)
+            if (stopColor != null) withStyle(SpanStyle(color = stopColor)) { append(".") }
+        },
+        modifier = modifier.semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurface,
+        style = style.copy(lineBreak = LineBreak.Heading),
     )
 }
 

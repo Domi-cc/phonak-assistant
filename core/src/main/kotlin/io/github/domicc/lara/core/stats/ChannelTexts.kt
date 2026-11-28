@@ -6,16 +6,16 @@ package io.github.domicc.lara.core.stats
  */
 object ChannelTexts {
 
-    /** "14 × · 1 min 32 s (App 41 s, anderes 51 s)": the media stream, and how much of it was this app's. */
+    /** "14 × · 1 min 32 s · davon App 41 s · anderes 51 s": the media stream, and how much of it was this app's. */
     fun media(stats: DayStats): String =
         line(stats.mediaOpenings, "App", stats.mediaAnnouncingMs, stats.mediaOtherMs, stats.mediaUnknown)
 
-    /** "3 × · 1 min 48 s (Sitzungen 1 min 48 s, anderes 0 s)": the voice link, sessions apart from phone calls. */
+    /** "3 × · 1 min 48 s · davon Sitzungen 1 min 48 s · anderes 0 s": the voice link, sessions apart from phone calls. */
     fun voice(stats: DayStats): String =
         line(stats.voiceOpenings, "Sitzungen", stats.voiceSessionMs, stats.voiceOtherMs, stats.voiceUnknown)
 
-    /** "Kanäle 3 min 20 s": both channels together, for the folded section. */
-    fun summary(stats: DayStats): String = "Kanäle " + words(
+    /** "3 min 20 s": both channels together. */
+    fun both(stats: DayStats): String = words(
         seconds(stats.mediaAnnouncingMs) + seconds(stats.mediaOtherMs) + seconds(stats.voiceSessionMs) + seconds(stats.voiceOtherMs),
     )
 
@@ -37,11 +37,13 @@ object ChannelTexts {
     /**
      * The two parts are rounded each for itself and the total is their sum, not the rounded
      * sum of the milliseconds: the three numbers stand next to each other and have to add up.
+     * Written as parts with " · " between them, so that a narrow screen breaks the line
+     * between two of them and never inside a bracket.
      */
     private fun line(openings: Int, ownWord: String, ownMs: Long, otherMs: Long, unknown: Int): String {
         val own = seconds(ownMs)
         val other = seconds(otherMs)
-        return "$openings × · ${words(own + other)} ($ownWord ${words(own)}, anderes ${words(other)})" +
+        return "$openings × · ${words(own + other)} · davon $ownWord ${words(own)} · anderes ${words(other)}" +
             // the sums are too small by these, so they are named
             if (unknown > 0) " · $unknown × ohne Dauer" else ""
     }

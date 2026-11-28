@@ -6,7 +6,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.domicc.lara.LaraApp
+import io.github.domicc.lara.core.journal.JournalNames
+import io.github.domicc.lara.core.screen.NextAnnouncement
 import java.text.SimpleDateFormat
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -71,13 +74,11 @@ object HourlyAnnouncement {
         add(Calendar.HOUR_OF_DAY, 1)
     }.timeInMillis
 
-    /** "8 Uhr" on the hour, "8 Uhr 23" otherwise. */
-    fun timeText(at: Long): String {
-        val calendar = Calendar.getInstance().apply { timeInMillis = at }
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
-        return if (minute == 0) "$hour Uhr" else "$hour Uhr $minute"
-    }
+    /**
+     * "8 Uhr" on the hour, "8 Uhr 23" otherwise, on the phone's clock. The wording is
+     * `core`'s, where the screen takes it from as well: what the stage promises is what is said.
+     */
+    fun timeText(at: Long): String = NextAnnouncement.timeSentence(at, ZoneId.systemDefault())
 }
 
 /** Fired by the alarm at the full hour. */
@@ -90,9 +91,9 @@ class HourlyReceiver : BroadcastReceiver() {
         HourlyAnnouncement.ensureScheduled(context)
         if (!HourlyAnnouncement.isEnabled(context)) return
         if (lateMs > HourlyAnnouncement.MAX_LATE_MS) {
-            app.journal.log("announce_skipped", mapOf("reason" to "hourly", "why" to "alarm_too_late"))
+            app.journal.log("announce_skipped", mapOf("reason" to JournalNames.REASON_HOURLY, "why" to "alarm_too_late"))
             return
         }
-        app.announcer.announce(HourlyAnnouncement.timeText(scheduledFor), "hourly")
+        app.announcer.announce(HourlyAnnouncement.timeText(scheduledFor), JournalNames.REASON_HOURLY)
     }
 }

@@ -23,9 +23,11 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import kotlin.math.min
 
 /**
  * What every screen of the app stands in: the [Ground], the top bar, the page, the menu.
@@ -49,6 +51,9 @@ import androidx.compose.ui.unit.dp
  * @param menu a [BottomMenu]
  * @param scroll the caller's, when it has to scroll the page itself or keep the position
  * per place
+ * @param pageScrolls false for a page that shares out the height between the bars itself (a
+ * list that scrolls on its own under tools that stay): the content then gets exactly that
+ * room, and nothing in it can take spare height or is faded out at the foot
  */
 @Composable
 fun LaraScaffold(
@@ -56,6 +61,7 @@ fun LaraScaffold(
     menu: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberScrollState(),
+    pageScrolls: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val ground = MaterialTheme.colorScheme.surface
@@ -63,19 +69,15 @@ fun LaraScaffold(
     Ground(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             topBar()
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .drawWithCache {
-                        val fade = 20.dp.toPx()
-                        val brush = Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground), startY = size.height - fade, endY = size.height)
-                        onDrawWithContent {
-                            drawContent()
-                            if (scroll.canScrollForward) drawRect(brush, Offset(0f, size.height - fade), Size(size.width, fade))
-                        }
-                    },
-            ) {
+            if (!pageScrolls) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+                    propagateMinConstraints = true,
+                ) { content() }
+            } else Box(Modifier.weight(1f).fillMaxWidth().fadesAtFoot(ground) { scroll.canScrollForward }) {
                 // The scrolling passes on the height of this room as the least height of the
                 // page: that is what a part marked with takesSpare() grows into.
                 Layout(
@@ -90,5 +92,23 @@ fun LaraScaffold(
             }
             if (keyboardOpen) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime)) else menu()
         }
+    }
+}
+
+/**
+ * Lets something that scrolls fade into the ground over its last 20 dp for as long as more
+ * of it follows below, so that a line or a bracket that is cut there does not look as if it
+ * ended there.
+ *
+ * @param ground the colour behind it: `MaterialTheme.colorScheme.surface`
+ * @param moreBelow read while drawing: `{ scroll.canScrollForward }`
+ */
+fun Modifier.fadesAtFoot(ground: Color, moreBelow: () -> Boolean): Modifier = drawWithCache {
+    // never more than there is to fade
+    val fade = min(20.dp.toPx(), size.height)
+    val brush = Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground), startY = size.height - fade, endY = size.height)
+    onDrawWithContent {
+        drawContent()
+        if (moreBelow()) drawRect(brush, Offset(0f, size.height - fade), Size(size.width, fade))
     }
 }

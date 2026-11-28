@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,8 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -43,26 +43,47 @@ import kotlin.math.max
 /** What a read-only row keeps free above and below its text when the font scale makes the text higher than the row. */
 private val RowPad = 4.dp
 
+/** The chevron of a status row that leads somewhere: smaller than a title row's, the row is lower. */
+private val ChevronSize = 20.dp
+
 /**
  * One fact about the app's state, to be read and not touched: a dot, what it is about, and
  * how it stands ("Hörgerät · R-Phonak Hörgerät · verbunden").
  *
- * The label is never cut and the state word is never cut. What gives way when the line is
- * too short is the [name]: it ends in an ellipsis, and when fewer than eight of its letters
- * would be left it is not shown at all (the label already says what the row is about). When
- * even label and state do not fit on one line, the value goes under the label, and still
- * ends at the right edge where the values of the other rows end.
+ * Nothing is ever cut with an ellipsis. When label, [name] and state do not fit on one line,
+ * name and state go under the label, and still end at the right edge where the values of
+ * the other rows end. A name that does not fit even there is left out (the label already
+ * says what the row is about). A state of parts joined by " · " that is too long for a line
+ * of its own breaks between its parts.
  *
  * A screen reader gets the row as one sentence, with the whole name.
+ *
+ * A row may lead somewhere: to the place where what it complains about is put right. Then it
+ * takes the touch as a whole, is 48 dp high and ends in a drawn chevron. The values of the
+ * rows of one group still end under each other when every row of the group is told that one
+ * of them has a chevron ([chevronRoom]).
  *
  * @param tone the dot's colour, and the value's when something is the matter
  * @param state the word that must be readable ("verbunden", "läuft · Scan spar")
  * @param name what the state is said about, shown before it ("R-Phonak Hörgerät")
+ * @param onClick where the row leads; null for a row that is only read
+ * @param onClickLabel what a screen reader says the tap does ("unter Einstellungen beheben")
+ * @param chevronRoom keeps the room of a chevron free at the right although this row has none
  */
 @Composable
-fun StatusRow(tone: Tone, label: String, state: String, modifier: Modifier = Modifier, name: String? = null) {
+fun StatusRow(
+    tone: Tone,
+    label: String,
+    state: String,
+    modifier: Modifier = Modifier,
+    name: String? = null,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    chevronRoom: Boolean = false,
+) {
     val valueColor = tone.valueColor()
     val spoken = listOfNotNull(label, name, state).joinToString(", ")
+    val bracket = LaraTheme.tokens.bracket
     Layout(
         content = {
             StatusDot(tone)
@@ -71,34 +92,45 @@ fun StatusRow(tone: Tone, label: String, state: String, modifier: Modifier = Mod
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(state.glueUnits(), color = valueColor, style = LaraType.monoValue)
+            // parts joined by a middle dot: when the value needs two lines, it breaks between them
+            DotLine(state, LaraType.monoValue, valueColor, textAlign = TextAlign.End, spoken = false)
+            Box {
+                if (onClick != null) {
+                    Mark(Marks.ChevronRight, contentDescription = null, tint = bracket, size = ChevronSize)
+                } else if (chevronRoom) {
+                    Spacer(Modifier.width(ChevronSize))
+                }
+            }
             if (name != null) {
-                Text(name, color = valueColor, style = LaraType.monoValue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, color = valueColor, style = LaraType.monoValue, maxLines = 1, softWrap = false)
                 Text(Dot, color = valueColor, style = LaraType.monoValue, maxLines = 1, softWrap = false)
             }
         },
-        modifier = modifier.fillMaxWidth().heightIn(min = 34.dp).clearAndSetSemantics { text = AnnotatedString(spoken) },
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = if (onClick != null) 48.dp else 34.dp)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier)
+            .clearAndSetSemantics { text = AnnotatedString(spoken) },
     ) { measurables, constraints ->
         val loose = Constraints()
         val dot = measurables[0].measure(loose)
+        val chevron = measurables[3].measure(loose)
         val afterDot = 10.dp.roundToPx()
         val gap = 12.dp.roundToPx()
         val left = dot.width + afterDot
-        val room = (constraints.maxWidth - left).coerceAtLeast(0)
+        // the values end where the chevron begins, or where one would
+        val right = if (chevron.width > 0) chevron.width + 2.dp.roundToPx() else 0
+        val room = (constraints.maxWidth - left - right).coerceAtLeast(0)
         val labelWidth = measurables[1].maxIntrinsicWidth(Constraints.Infinity)
         val stateWidth = measurables[2].maxIntrinsicWidth(Constraints.Infinity)
-        val separatorWidth = measurables.getOrNull(4)?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
-        val nameWidth = measurables.getOrNull(3)?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
-        // the face is monospaced: all of the name, or at least eight of its letters
-        val letters = name?.length ?: 0
-        val leastName = if (letters <= 8) nameWidth else nameWidth * 8 / letters
-        val oneLine = labelWidth + gap + stateWidth <= room
-        val leftOver = if (oneLine) room - labelWidth - gap - stateWidth - separatorWidth else room - stateWidth - separatorWidth
-        // a name that is cut gets a whole number of letters, so that its ellipsis ends where the dot begins
-        val forName = if (letters == 0 || leftOver >= nameWidth) nameWidth else leftOver * letters / nameWidth * nameWidth / letters
-        val shown = letters > 0 && forName >= leastName
-        val nameShown = if (shown) measurables[3].measure(Constraints(maxWidth = forName)) else null
-        val separator = if (shown) measurables[4].measure(loose) else null
+        val separatorWidth = measurables.getOrNull(5)?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
+        val nameWidth = measurables.getOrNull(4)?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
+        val value = if (name != null) nameWidth + separatorWidth + stateWidth else stateWidth
+        // all on one line; or the whole value under the label; or, when the name fits nowhere, without it
+        val oneLine = labelWidth + gap + value <= room || (value > room && labelWidth + gap + stateWidth <= room)
+        val shown = name != null && value <= room
+        val nameShown = if (shown) measurables[4].measure(loose) else null
+        val separator = if (shown) measurables[5].measure(loose) else null
 
         if (oneLine) {
             val labelPlaced = measurables[1].measure(loose)
@@ -108,7 +140,8 @@ fun StatusRow(tone: Tone, label: String, state: String, modifier: Modifier = Mod
                 fun middle(placeable: Placeable) = (height - placeable.height) / 2
                 dot.place(0, middle(dot))
                 labelPlaced.place(left, middle(labelPlaced))
-                var x = constraints.maxWidth - statePlaced.width
+                chevron.place(constraints.maxWidth - chevron.width, middle(chevron))
+                var x = constraints.maxWidth - right - statePlaced.width
                 statePlaced.place(x, middle(statePlaced))
                 if (separator != null && nameShown != null) {
                     x -= separator.width
@@ -126,7 +159,8 @@ fun StatusRow(tone: Tone, label: String, state: String, modifier: Modifier = Mod
                 dot.place(0, pad + (labelPlaced.height - dot.height) / 2)
                 labelPlaced.place(left, pad)
                 val y = pad + labelPlaced.height
-                var x = constraints.maxWidth - statePlaced.width
+                chevron.place(constraints.maxWidth - chevron.width, (height - chevron.height) / 2)
+                var x = constraints.maxWidth - right - statePlaced.width
                 statePlaced.place(x, y)
                 if (separator != null && nameShown != null) {
                     x -= separator.width
@@ -139,6 +173,31 @@ fun StatusRow(tone: Tone, label: String, state: String, modifier: Modifier = Mod
 }
 
 /**
+ * One sentence about how something stands right now, with its dot: "Medienlautstärke fürs
+ * Hörgerät: Stufe 18 von 25", "Der Kalender wird gelesen." For a state that needs a sentence
+ * and has no short word; a state with a word is a [StatusRow].
+ *
+ * The dot stands in the middle of the first line, however many lines the sentence takes. The
+ * sentence is plain text unless something is the matter: then it takes the tone's colour.
+ */
+@Composable
+fun StatusLine(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Ok) {
+    val style = MaterialTheme.typography.bodyMedium
+    val line = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Row(modifier.fillMaxWidth().padding(vertical = RowPad).semantics(mergeDescendants = true) { }) {
+        Box(Modifier.height(line), contentAlignment = Alignment.Center) { StatusDot(tone) }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text,
+            modifier = Modifier.weight(1f),
+            color = if (tone == Tone.Off) MaterialTheme.colorScheme.onSurfaceVariant else tone.valueColor(),
+            // two lines of about the same length, not one word left over on the second
+            style = style.copy(lineBreak = LineBreak.Heading),
+        )
+    }
+}
+
+/**
  * A label and its value, read-only: the label at the left in the text face, the value at the
  * right in the monospace face. No line between rows; one hairline closes the group.
  *
@@ -146,7 +205,7 @@ fun StatusRow(tone: Tone, label: String, state: String, modifier: Modifier = Mod
  * it, or when [stacked] says so, the value stands under the label and may wrap there, at its
  * middle dots first.
  *
- * @param stacked for values that are sentences ("41 empfangen (davon 5 bei laufendem Live-Test)")
+ * @param stacked for values of several parts ("41 empfangen · 2 Lücken · 5 der 41 bei laufendem Live-Test")
  */
 @Composable
 fun KeyValueRow(
@@ -226,7 +285,7 @@ fun TitleRow(
         content = {
             Box { if (dot != null) StatusDot(dot) }
             Text(title, color = scheme.onSurface, style = MaterialTheme.typography.titleMedium)
-            Box { if (detail != null) Text(detail, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+            Box { if (detail != null) Detail(detail) }
             Box { trailing?.invoke() }
             Box { if (onClick != null) Mark(Marks.ChevronRight, contentDescription = null, tint = bracket) }
         },
@@ -293,7 +352,10 @@ fun TitleRow(
  * the [Stage].
  *
  * The note goes under the sentence when the sentence would be left with less than half of
- * the row, or with less than its longest word needs.
+ * the row, or with less than its longest word needs. When the time is so long ("morgen
+ * 07:50") that even the room beside it is narrower than the sentence's longest word,
+ * sentence and note go under the time, across the whole row: no word is broken in its
+ * middle and no note is cut at the edge.
  *
  * @param sentence without quotation marks
  */
@@ -332,6 +394,15 @@ fun SpeechRow(time: String, sentence: String, modifier: Modifier = Modifier, not
                 clock.place(0, top + baseline - clock[FirstBaseline])
                 words.place(left, top + baseline - words[FirstBaseline])
                 if (remark.width > 0) remark.place(width - remark.width, top + baseline - remark[FirstBaseline])
+            }
+        } else if (room < max(measurables[1].minIntrinsicWidth(Constraints.Infinity), noteWidth)) {
+            val words = measurables[1].measure(Constraints(maxWidth = width))
+            val remark = measurables[2].measure(Constraints(maxWidth = width))
+            val height = max(constraints.minHeight, clock.height + words.height + remark.height + 2 * pad)
+            layout(width, height) {
+                clock.place(0, pad)
+                words.place(0, pad + clock.height)
+                remark.place(0, pad + clock.height + words.height)
             }
         } else {
             val words = measurables[1].measure(Constraints(maxWidth = room))
@@ -422,7 +493,12 @@ fun AnswerLine(outcome: String, modifier: Modifier = Modifier, time: String? = n
             Text(time, color = color, style = LaraType.monoBody, maxLines = 1, softWrap = false)
             Spacer(Modifier.width(monoLetter()))
         }
-        Text(outcome.glueUnits(), modifier = Modifier.weight(1f), color = color, style = LaraType.monoBody)
+        // an outcome of parts ("Übersprungen · Sitzung läuft") breaks between them, like every such line
+        if (Dot in outcome) {
+            DotLine(outcome, LaraType.monoBody, color, Modifier.weight(1f))
+        } else {
+            Text(outcome.glueUnits(), modifier = Modifier.weight(1f), color = color, style = LaraType.monoBody)
+        }
     }
 }
 
@@ -477,6 +553,11 @@ enum class JournalLevel {
  * One record of the journal as it is written: the time first, then the type and its fields,
  * which wrap under the type and never under the time. For the same thing in plain German:
  * [EventLine].
+ *
+ * A name or a value that is longer than a whole line is broken where the line ends, also
+ * inside a word. Offering Android a break after every underscore and equals sign was tried
+ * and is worse: it then also parts "result=" from "restored" where the pair would have
+ * fitted on the next line.
  *
  * @param time with milliseconds ("14:02:11.482"): the journal is a measuring instrument
  * @param type the record's name, as written in the file ("announce_end")

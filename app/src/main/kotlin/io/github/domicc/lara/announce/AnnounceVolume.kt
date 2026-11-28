@@ -183,7 +183,7 @@ class AnnounceVolume(
      * - a voice link went down (the end of a session; the report needs the permission for
      *   nearby devices and simply does not come without it),
      * - Do Not Disturb changed (it can mute media, and unmute them).
-     * Besides that at the start of the app, when it comes onto the screen, when the section
+     * Besides that at the start of the app, when it comes onto the screen, when the place
      * "Ansagen" is opened, when one of its settings changes, and before every announcement.
      * Nothing tells an app that the owner unmuted media by hand; that is found at the next
      * of these looks.
@@ -221,7 +221,7 @@ class AnnounceVolume(
         resolveLeftover("screen")
     }
 
-    /** The section with the slider was opened. */
+    /** The place "Ansagen", with the slider, was opened. The journal still calls that `section`. */
     fun onSection() = resolveLeftover("section")
 
     /**

@@ -97,4 +97,31 @@ object JournalNames {
      * lines before: true if a session was busy at that report and the phone was not in a call.
      */
     const val SESSION = "session"
+
+    /** The owner's own note: from the screen ("Schreiben", "Klingt wieder normal") or over adb. */
+    const val MARKER = "marker"
+
+    /**
+     * Who asked the announcer for an announcement: the field `reason` of its lines
+     * (`announce_start`, `announce_end`, `announce_skipped`). The screen tells the
+     * announcements apart by it, for the answer line under a button, for "Zuletzt" and for
+     * the word of the top bar. A reason that is renamed where it is written and not here
+     * would make those go quiet with every test green, so both sides take it from here.
+     */
+    const val REASON_HOURLY = "hourly"
+
+    /** A reminder before an appointment. */
+    const val REASON_REMINDER = "calendar"
+
+    /** "Nächsten Termin jetzt ansagen". */
+    const val REASON_NEXT_EVENT = "calendar_test"
+
+    /** "Erinnerung testen". */
+    const val REASON_REHEARSAL = "calendar_rehearsal"
+
+    /** "Stille-Test (5 s)" on the screen. */
+    const val REASON_SILENCE = "screen_silence"
+
+    /** The field `kind` of a `calendar_test` line that belongs to "Erinnerung testen". */
+    const val KIND_REHEARSAL = "rehearsal"
 }

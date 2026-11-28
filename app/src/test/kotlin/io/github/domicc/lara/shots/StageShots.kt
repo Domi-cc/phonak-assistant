@@ -192,7 +192,7 @@ class StageShots : ShotTest() {
                 }
                 BracketFrame(Modifier.padding(start = LaraGrid.margin, top = 16.dp, end = LaraGrid.margin)) {
                     Group("Zustand", rule = false) {
-                        StatusRow(Tone.Fault, "Hörgerät", "nicht festgelegt")
+                        StatusRow(Tone.Fault, "Hörgerät", "nicht gewählt")
                         StatusRows(hearingAid = null)
                     }
                 }
@@ -265,6 +265,6 @@ private fun StatusRows(hearingAid: Boolean?, shellyAgo: String = "Druck vor 21 m
     }
     StatusRow(Tone.Ok, "Shelly", shellyAgo, name = "…3A:7F")
     StatusRow(Tone.Ok, "Lausch-Dienst", listener)
-    StatusRow(Tone.Ok, "Ansagen", "14 von 14 bereit")
+    StatusRow(Tone.Ok, "Stimme", "14 von 14 Sätze bereit")
     StatusRow(Tone.Ok, "Einrichtung", "alles in Ordnung")
 }

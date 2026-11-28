@@ -126,11 +126,12 @@ class RemoteProgram(private val app: LaraApp) : SessionProgram {
         return JournalNames.RESULT_OK
     }
 
-    private companion object {
+    companion object {
+        /** How long the session waits for the next press before it ends. The start screen names it. */
         const val IDLE_LIMIT_MS = 30_000L
-        const val SLICE_MS = 80
-        const val AFTER_PHRASE_MS = 120
-        const val END_BUTTON = 4
-        const val NO_SCAN = "no_scan_for_remote"
+        private const val SLICE_MS = 80
+        private const val AFTER_PHRASE_MS = 120
+        private const val END_BUTTON = 4
+        private const val NO_SCAN = "no_scan_for_remote"
     }
 }

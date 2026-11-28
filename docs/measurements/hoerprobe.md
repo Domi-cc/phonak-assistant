@@ -6,21 +6,21 @@
 
 Die App soll das Hörgerät nicht bei seiner eigentlichen Aufgabe stören: die Umgebung zu verstärken.
 
-Bekannt ist aus dem Code, aus Phonaks Unterlagen und aus dem Android-Quelltext: Die App hat keinen Befehl, mit dem sie am Hörgerät etwas umschaltet. Am Hörgerät verstellt sie auch keine Lautstärke; seit dem Abschnitt „Ansagen“ kann sie die Medienlautstärke des Telefons stellen, siehe [`lautstaerke.md`](lautstaerke.md). Aber jeder Ton vom Telefon, auch eine Ansage der App, lässt das Hörgerät von selbst in ein Streaming-Programm wechseln und danach wieder zurück. Laut Phonak bleiben die Mikrofone dabei in der Standardeinstellung an. Wie laut die Umgebung in dieser Zeit bleibt und wie lange der Weg zurück dauert, steht nirgends. Das kann nur das Ohr sagen. Alles Übrige schreibt die App jetzt mit.
+Bekannt ist aus dem Code, aus Phonaks Unterlagen und aus dem Android-Quelltext: Die App hat keinen Befehl, mit dem sie am Hörgerät etwas umschaltet. Am Hörgerät verstellt sie auch keine Lautstärke; unter „Ansagen“ kann sie die Medienlautstärke des Telefons stellen, siehe [`lautstaerke.md`](lautstaerke.md). Aber jeder Ton vom Telefon, auch eine Ansage der App, lässt das Hörgerät von selbst in ein Streaming-Programm wechseln und danach wieder zurück. Laut Phonak bleiben die Mikrofone dabei in der Standardeinstellung an. Wie laut die Umgebung in dieser Zeit bleibt und wie lange der Weg zurück dauert, steht nirgends. Das kann nur das Ohr sagen. Alles Übrige schreibt die App jetzt mit.
 
 Die Quellen dazu: [`../research/hearing-function.md`](../research/hearing-function.md) (englisch).
 
 ## Vorbereitung
 
-- Hörgerät verbunden, die App offen, Abschnitt „Starten“ aufgeklappt.
+- Hörgerät verbunden, die App offen: unten im Menü „Debug“, dort der Reiter „Starten“. Alle Knöpfe dieser Probe, das Feld „Marker fürs Protokoll“, die neuesten Zeilen des Protokolls und „Heute teilen“ stehen auf dieser einen Seite.
 - Ein Radio mit einer Sprechsendung, etwa zwei Meter entfernt, in normaler Zimmerlautstärke. Es geht auch jemand, der gleichmäßig vorliest. Die Lautstärke während der Probe nicht ändern.
-- **Das Telefon auf „Vibrieren“ stellen.** Sonst spielt Android bei jedem Druck auf einen Knopf einen Klick-Ton, und der geht wie jeder Ton des Telefons ins Hörgerät: Er öffnet denselben Kanal, um den es hier geht. Dasselbe gilt für Tastatur- und Benachrichtigungstöne. Die Ansagen der App sind auch bei „Vibrieren“ zu hören. Wer das Telefon nicht umstellen will, schaltet in den Einstellungen unter Ton und Vibration die Töne beim Tippen aus. Die Knöpfe im Abschnitt „Starten“ sollen von sich aus nicht klicken; ob das auf dem Telefon so ist, ist noch nicht ausprobiert.
-- Im Protokoll unten in der App steht nach der Installation, kurz nach `process_start`, eine Zeile `aid_channels_watching`: Die App schreibt die Kanäle mit. Steht dort `aid_channels_no_permission`, fehlt die Berechtigung für Geräte in der Nähe: in „Einrichtung“ erteilen und die App noch einmal öffnen. An späteren Tagen steht dasselbe in der ersten Zeile des Tages, `journal_day`, als `aidChannelsWatching=true`.
-- Für einen späteren Tag mit normalem Gebrauch die Töne des Telefons wieder anlassen: Dann zeigt „Zähler heute“, wie viel Kanal-Zeit vom Telefon selbst kommt.
+- **Das Telefon auf „Vibrieren“ stellen.** Sonst spielt Android bei jedem Druck auf einen Knopf einen Klick-Ton, und der geht wie jeder Ton des Telefons ins Hörgerät: Er öffnet denselben Kanal, um den es hier geht. Dasselbe gilt für Tastatur- und Benachrichtigungstöne. Die Ansagen der App sind auch bei „Vibrieren“ zu hören. Wer das Telefon nicht umstellen will, schaltet in den Einstellungen unter Ton und Vibration die Töne beim Tippen aus. In der App selbst soll kein Druck mehr klicken, auf keiner Seite; ob das auf dem Telefon so ist, ist noch nicht ausprobiert. Die Tastatur und alles außerhalb der App klicken weiterhin.
+- Im Protokoll (unter „Debug“: auf „Starten“ die neuesten Zeilen, im Reiter „Protokoll“ die neuesten 300; alle stehen in der geteilten Datei) steht nach der Installation, kurz nach `process_start`, eine Zeile `aid_channels_watching`: Die App schreibt die Kanäle mit. Steht dort `aid_channels_no_permission`, fehlt die Berechtigung für Geräte in der Nähe: unter „Einstellungen“, „Einrichtung“ erteilen und die App noch einmal öffnen. An späteren Tagen steht dasselbe in der ersten Zeile des Tages, `journal_day`, als `aidChannelsWatching=true`.
+- Für einen späteren Tag mit normalem Gebrauch die Töne des Telefons wieder anlassen: Dann zeigt der Reiter „Zähler“ unter „Debug“, wie viel Kanal-Zeit vom Telefon selbst kommt.
 
 ## Die Proben
 
-Bei jeder Probe auf das Radio achten, nicht auf die Ansage. **In dem Moment, in dem das Radio wieder klingt wie vorher, „Klingt wieder normal“ drücken.** Hat sich nichts geändert, den Knopf nicht drücken und das notieren. Zwischen zwei Proben eine halbe Minute warten.
+Bei jeder Probe auf das Radio achten, nicht auf die Ansage. **In dem Moment, in dem das Radio wieder klingt wie vorher, „Klingt wieder normal“ drücken.** Hat sich nichts geändert, den Knopf nicht drücken und das notieren. Zwischen zwei Proben eine halbe Minute warten. Unter den Knöpfen steht nach jedem Druck, was daraus geworden ist, mit Uhrzeit: „Gesprochen“, „Stille gespielt“, „Notiert“, oder in Gelb, warum etwas übersprungen wurde.
 
 1. **Ansage.** „Ansage jetzt“ drücken. Dreimal.
 2. **Stille.** „Stille-Test (5 s)“ drücken. Die App spielt fünf Sekunden Stille. Zu hören ist nichts, der Musik-Kanal ist trotzdem offen, und zwar etwa acht Sekunden: Android hält ihn nach jedem Ton noch drei Sekunden nach. Ändert sich das Radio in dieser Zeit? Dreimal.
@@ -40,7 +40,7 @@ Ein Satz je Probe genügt, am einfachsten gleich in „Marker fürs Protokoll“
 
 ## Danach
 
-„Heute teilen“ drücken und das Protokoll schicken, dazu den Build, der oben in der App steht. Im Abschnitt „Zähler heute“ stehen zwei neue Zeilen: wie oft und wie lange heute ein Kanal zum Hörgerät offen war, und wie viel davon auf die App geht.
+„Heute teilen“ drücken und das Protokoll schicken, dazu den Build: Er steht auf der Startseite (Menüpunkt „Lara“) oben rechts und unter „Einstellungen“, „Über“. Im Reiter „Zähler“ stehen unter „Kanäle zum Hörgerät“ die Zeilen dazu: wie oft und wie lange heute ein Kanal zum Hörgerät offen war, und wie viel davon auf die App geht.
 
 ## Welche Zeile im Protokoll was beantwortet
 

@@ -33,10 +33,12 @@ import io.github.domicc.lara.ui.kit.ButtonPair
 import io.github.domicc.lara.ui.kit.ButtonSize
 import io.github.domicc.lara.ui.kit.CalmBlock
 import io.github.domicc.lara.ui.kit.CheckRow
+import io.github.domicc.lara.ui.kit.ChoiceRow
 import io.github.domicc.lara.ui.kit.DialogFrame
 import io.github.domicc.lara.ui.kit.EventLine
 import io.github.domicc.lara.ui.kit.FigureWithLabel
 import io.github.domicc.lara.ui.kit.Ground
+import io.github.domicc.lara.ui.kit.FrameHeading
 import io.github.domicc.lara.ui.kit.Group
 import io.github.domicc.lara.ui.kit.Hairline
 import io.github.domicc.lara.ui.kit.JournalLevel
@@ -49,12 +51,12 @@ import io.github.domicc.lara.ui.kit.Mark
 import io.github.domicc.lara.ui.kit.Marks
 import io.github.domicc.lara.ui.kit.MenuItem
 import io.github.domicc.lara.ui.kit.MenuMark
-import io.github.domicc.lara.ui.kit.RingGauge
 import io.github.domicc.lara.ui.kit.SegmentedChoice
 import io.github.domicc.lara.ui.kit.SpeechRow
 import io.github.domicc.lara.ui.kit.SquareMark
 import io.github.domicc.lara.ui.kit.StatusChip
 import io.github.domicc.lara.ui.kit.StatusDot
+import io.github.domicc.lara.ui.kit.StatusLine
 import io.github.domicc.lara.ui.kit.StatusRow
 import io.github.domicc.lara.ui.kit.StepSlider
 import io.github.domicc.lara.ui.kit.ThinBar
@@ -101,8 +103,10 @@ class KitShots : ShotTest() {
                     Body("Eine lange Nummernzeile neben einer kurzen Notiz.")
                 }
                 Spacer(Modifier.height(24.dp))
-                BracketFrame(eyebrow = "04 / Messen und Prüfen", heading = "Debug", subline = "Build 18 · 0.1.0-dev · 9ff1cad") {
-                    Body("Unter dem Titel eine leise Zeile: der Stand der App.")
+                BracketFrame(eyebrow = "04 / Messen und Prüfen") {
+                    FrameHeading("Debug")
+                    Spacer(Modifier.height(12.dp))
+                    Body("Ein Abschnitt, der seinen Titel selbst setzt: Er kann ihn weglassen, wo die Höhe knapp ist.")
                 }
                 Spacer(Modifier.height(24.dp))
                 BracketFrame {
@@ -128,7 +132,7 @@ class KitShots : ShotTest() {
                     StatusRow(Tone.Ok, "Shelly", "Druck vor 21 min", name = "…3A:7F")
                     StatusRow(Tone.Ok, "Lausch-Dienst", "läuft · Scan spar")
                     StatusRow(Tone.Attention, "Hörgerät", "nicht verbunden", name = "R-Phonak Hörgerät")
-                    StatusRow(Tone.Attention, "Ansagen", "werden erzeugt: 9 von 14")
+                    StatusRow(Tone.Attention, "Stimme", "9 von 14 Sätze bereit · sonst Töne")
                     StatusRow(Tone.Fault, "Lausch-Dienst", "läuft nicht")
                     StatusRow(Tone.Off, "Shelly", "nicht angelernt")
                     StatusRow(Tone.Ok, "Freisprech-Gerät", "verbunden", name = "Ein sehr langer Gerätename aus dem Autoradio")
@@ -138,7 +142,7 @@ class KitShots : ShotTest() {
                     KeyValueRow("Datenbank", "25,4 MB")
                     KeyValueRow("Lautstärke der Ansagen beim letzten Start der App", "Stufe 18")
                     KeyValueRow("Lausch-Dienst", "läuft nicht", tone = Tone.Fault)
-                    KeyValueRow("Shelly-Ereignisse", "41 empfangen (davon 5 bei laufendem Live-Test) · 2 Lücken", stacked = true)
+                    KeyValueRow("Shelly-Ereignisse", "41 empfangen · 2 Lücken · 5 der 41 bei laufendem Live-Test", stacked = true)
                 }
                 Group("Titelzeilen") {
                     TitleRow(
@@ -147,7 +151,7 @@ class KitShots : ShotTest() {
                         onClick = {},
                         trailing = { StatusChip("Verbunden") },
                     )
-                    TitleRow("Shelly …3A:7F", detail = "letzter Druck vor 21 min", onClick = {})
+                    TitleRow("Shelly …3A:7F", detail = "Druck vor 21 min", onClick = {})
                     TitleRow("Berechtigungen", detail = "Mikrofon, Geräte in der Nähe, Mitteilungen", dot = Tone.Ok)
                     TitleRow(
                         "Hörgeräte-Sprachtaste",
@@ -303,14 +307,8 @@ class KitShots : ShotTest() {
                     CheckRow("Familie", checked = true, onChange = {}, detail = "geteilt")
                     CheckRow("Feiertage in Deutschland", checked = false, onChange = {})
                 }
-                Group("Ring und Balken") {
-                    // one size for both figures, chosen for the longer one
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        RingGauge(9f / 14f, "9", "von 14", figureSize = 28.dp)
-                        RingGauge(1f, "100 %", "Ansagen bereit", figureSize = 28.dp)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    KeyValueRow("Ansagen werden erzeugt", "9 von 14")
+                Group("Balken") {
+                    KeyValueRow("Sätze werden erzeugt", "9 von 14")
                     ThinBar(9f / 14f)
                     Spacer(Modifier.height(12.dp))
                     ThinBar(0.02f)
@@ -406,13 +404,17 @@ class KitShots : ShotTest() {
                             onClick = {},
                             trailing = { StatusChip("Nicht verbunden", tone = Tone.Attention) },
                         )
-                        Spacer(Modifier.height(8.dp))
-                        Text("Hörgeräte-Tap startet", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
-                        SegmentedChoice(listOf("Shelly-Sitzung", "Echo-Test", "Zählsitzung"), selected = 0, onSelect = {})
+                        ChoiceRow(
+                            "Hörgeräte-Tap startet",
+                            listOf("Shelly-Sitzung", "Echo-Test", "Zählsitzung"),
+                            selected = 0,
+                            onSelect = {},
+                            detail = "Shelly-Sitzung sagt jeden Tastendruck an · Zählsitzung zählt für Messreihen",
+                        )
                     }
                     Group("Shelly") {
-                        TitleRow("Shelly …3A:7F", detail = "letzter Druck vor 21 min", onClick = {}, trailing = { StatusChip("Angelernt") })
+                        TitleRow("Shelly …3A:7F", detail = "Druck vor 21 min", onClick = {}, trailing = { StatusChip("Angelernt") })
                         ToggleRow("Shelly weckt auf", checked = true, onChange = {}, detail = "ein Druck öffnet eine Shelly-Sitzung")
                     }
                     Group("Einrichtung", note = "1 offen", noteTone = Tone.Fault) {
@@ -427,6 +429,7 @@ class KitShots : ShotTest() {
                         TitleRow("Akku-Ausnahme", detail = "Android darf die App nicht schlafen legen", dot = Tone.Ok)
                     }
                     Group("Für Messungen") {
+                        StatusLine("Der Lausch-Dienst startet seinen Scan in bis zu 30 Sekunden.", tone = Tone.Attention)
                         KeyValueRow("Scan ohne Sitzung", "spar")
                         KeyValueRow("Scan in der Sitzung", "schnell")
                         KeyValueRow("Lausch-Dienst", "läuft · Scan spar")

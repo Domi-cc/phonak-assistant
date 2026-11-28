@@ -383,7 +383,7 @@ Android settings that decide the phone's share. None was read on the owner's pho
 | Keyboard app settings | Sound on keypress | On: key clicks while typing. Phonak lists keyboard tones among the sounds that switch the aid. Which usage the keyboard plays them with is not known (closed source). | unknown | H6.1 |
 | Settings, System, Developer options | Disable Bluetooth A2DP hardware offload | Moves media encoding from the vendor's offload path to the software path through the AOSP Bluetooth audio HAL (needs a restart). It does not change the 3 s; it could change what happens around start and suspend. A diagnostic switch, not something to leave on. | off (offload enabled) on the Pixel 9; unknown on this phone | A1.h |
 | System property, read-only (`adb shell getprop`) | `ro.audio.flinger_standbytime_ms` | Sets the output standby delay for the whole phone at build time. For A2DP outputs values under 3000 are raised to 3000. Not changeable by the user or an app. | unset means 3000; not found in the public Pixel 9 trees | A1.a, A1.b |
-| This app, section "Shelly" | "Shelly weckt auf" | On: a press on the pocket remote with no session open opens a session, which holds the voice link for at least 30 s. Off: only the double tap, the screen and adb open sessions. | on | `shelly/ShellyStore.kt:36-49`; `shelly/RemoteProgram.kt:130` |
+| This app, "Einstellungen" | "Shelly weckt auf" | On: a press on the pocket remote with no session open opens a session, which holds the voice link for at least 30 s. Off: only the double tap, the screen and adb open sessions. | on | `shelly/ShellyStore.kt:36-49`; `shelly/RemoteProgram.kt:130` |
 
 ### 3.10 What opens no channel, and the bounds from the phone's side
 

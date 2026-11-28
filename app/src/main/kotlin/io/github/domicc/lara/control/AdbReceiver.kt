@@ -18,6 +18,7 @@ import io.github.domicc.lara.core.control.Rejected
 import io.github.domicc.lara.core.input.Input
 import io.github.domicc.lara.core.input.InputPath
 import io.github.domicc.lara.core.input.InputSource
+import io.github.domicc.lara.core.journal.JournalNames
 import io.github.domicc.lara.input.InputRouter
 import io.github.domicc.lara.shelly.ListenerService
 import java.text.SimpleDateFormat
@@ -87,7 +88,7 @@ class AdbReceiver : BroadcastReceiver() {
         ACTION_SET -> set(app, extras)
         ACTION_MARK -> {
             val text = AdbArguments.text(extras, "text")?.takeIf { it.isNotBlank() } ?: throw Rejected("--es text \"...\" is missing")
-            app.journal.log("marker", mapOf("text" to text, "origin" to InputSource.ADB.word))
+            app.journal.log(JournalNames.MARKER, mapOf("text" to text, "origin" to InputSource.ADB.word))
             "marker written"
         }
         ACTION_PRESS -> press(app, extras)

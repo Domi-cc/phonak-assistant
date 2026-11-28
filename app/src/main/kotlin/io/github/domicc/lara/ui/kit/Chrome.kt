@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -212,7 +213,9 @@ data class MenuItem(
  * Every item is as wide as its label, and what is left of the width is shared out equally:
  * equal cells would not hold "EINSTELLUNGEN" at a large font scale. When the labels do not
  * fit even without room between them, the labels lose their letter-spacing; and only when
- * that is not enough either does the longest label, and no other, end in an ellipsis.
+ * that is not enough either does the longest label, and no other, end in an ellipsis. Where
+ * less than 14 dp are left between two labels, a short hairline stands between them, so that
+ * four words standing close do not read as one line of text.
  *
  * 64 dp high plus the room of the system's navigation bar, whichever kind the phone has.
  * It does not keep clear of the keyboard: a [LaraScaffold] takes the menu away while the
@@ -241,18 +244,21 @@ fun BottomMenu(
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val room = constraints.maxWidth
-        val labelStyle = remember(items, room, density) {
+        val (labelStyle, close) = remember(items, room, density) {
             val tracked = LaraType.label
-            val needed = items.sumOf { item ->
-                val label = measurer.measure(item.label.uppercase(Locale.GERMAN), tracked, softWrap = false, maxLines = 1).size.width
-                label - with(density) { (tracked.fontSize * tracked.letterSpacing.value).roundToPx() }
+            fun needed(style: TextStyle) = items.sumOf { item ->
+                val label = measurer.measure(item.label.uppercase(Locale.GERMAN), style, softWrap = false, maxLines = 1).size.width
+                label - with(density) { (style.fontSize * style.letterSpacing.value).roundToPx() }
             }
-            if (needed <= room) tracked else tracked.copy(letterSpacing = 0.em)
+            val style = if (needed(tracked) <= room) tracked else tracked.copy(letterSpacing = 0.em)
+            // what is left between two labels; under this they stand so close that they read as one line
+            val between = (room - needed(style)) / items.size.coerceAtLeast(1)
+            style to (between < with(density) { CloseLabels.roundToPx() })
         }
         Layout(
             content = {
                 items.forEachIndexed { index, item ->
-                    MenuCell(item, index == selected, labelStyle) { onSelect(index) }
+                    MenuCell(item, index == selected, labelStyle, tick = index > 0 && close) { onSelect(index) }
                 }
             },
             modifier = Modifier
@@ -293,13 +299,22 @@ fun BottomMenu(
 }
 
 @Composable
-private fun MenuCell(item: MenuItem, selected: Boolean, labelStyle: TextStyle, onClick: () -> Unit) {
+private fun MenuCell(item: MenuItem, selected: Boolean, labelStyle: TextStyle, tick: Boolean, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+    val rule = LaraTheme.tokens.hairlineStrong
     Box(
         Modifier
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .drawBehind { if (selected) drawRect(accent, size = Size(size.width, 3.dp.toPx())) }
+            .drawBehind {
+                if (selected) drawRect(accent, size = Size(size.width, 3.dp.toPx()))
+                if (tick) {
+                    // at this cell's left edge, as high as the capitals of the labels, which are the lower of the two lines
+                    val line = labelStyle.lineHeight.toPx()
+                    val top = size.height / 2 + 1.5.dp.toPx() + line * 0.22f
+                    drawRect(rule, Offset(0f, top), Size(1.dp.toPx(), line * 0.56f))
+                }
+            }
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -326,6 +341,9 @@ private fun MenuCell(item: MenuItem, selected: Boolean, labelStyle: TextStyle, o
         }
     }
 }
+
+/** Under this much room between two labels of the menu a hairline is drawn between them. */
+private val CloseLabels = 14.dp
 
 private val MarkSize = 6.dp
 private val MarkGap = 6.dp

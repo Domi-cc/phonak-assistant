@@ -55,6 +55,7 @@ This repository is the app that answers them, and the notes on everything we lea
 | 🔨 | **Spoken calendar reminders:** ten minutes before an appointment the aid says "In 10 Minuten: Zahnarzt". Read from the phone's own calendar storage, so it covers every calendar that is synced to the phone; off until you switch it on | built, not measured yet |
 | 🔨 | **Announcements as loud as you need them:** Android 17 plays assistant speech under a volume of its own that an app cannot set, so announcements are now played as media and follow the phone's media volume. A slider in the app sets it in Android's real steps and plays a spoken sample; optionally the app sets its own step for the length of an announcement and puts the phone's value back. A button plays the next reminder as a test | built, not measured yet |
 | 🔨 | **The hearing aid's own job comes first:** the journal records when a sound channel to the aid is really open and whose it was, a voice link that stays up after a session is looked at again and reported, and two buttons support a listening test at home | built, not measured yet |
+| 🔨 | **A screen you can find your way around:** four places behind a menu at the foot. *Lara* says in one sentence how things stand and shows what will be said next; *Ansagen* has the loudness, the hourly announcement and the reminders; *Einstellungen* the hearing aid, the remote and the setup checklist; *Debug* the measuring instrument (starting by hand, counters, live test of the remote, journal). What became of a press is written under the button, and no touch in the app plays a click into the hearing aid | built, not tried on the phone yet |
 | 🗓 | Spoken menu, Hermes connection, media keys | planned |
 
 <sub>All measurements: 27 November 2026, one device, small samples. Numbers and conditions: <a href="docs/measurements/2026-11-27.md">docs/measurements</a>.
@@ -198,13 +199,15 @@ you build something similar.
 "voice assistant" gesture, and `adb` for installing.
 
 1. Install the APK: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
-2. Open **Lara im Ohr** and work down the checklist (the app's texts are German):
-   - *Berechtigungen*: allow microphone, nearby devices and notifications.
-   - *Assistentenrolle*: choose the app as digital assistant.
+2. Open **Lara im Ohr** (the app's texts are German). The start screen says in red what is
+   missing first and has the button for it. The whole checklist is under *Einstellungen*,
+   *Einrichtung*; work down it:
+   - *Berechtigungen*: allow microphone, nearby devices and notifications (*Beheben*).
+   - *Assistentenrolle*: choose the app as digital assistant (*Beheben*).
    - *Hörgerät*: pick which connected device is your hearing aid (*Wählen*).
-   - optional, the remote: open *Shelly: Suchen und Live-Test*, start the scan, press a button on
-     the remote and pick the line on which that press shows up (*Anlernen*).
-   - optional, calendar reminders: open *Kalender*, switch on *Termine ansagen* and allow the
+   - optional, the remote: under *Einstellungen* tap the row under *Shelly*, start the scan, press
+     a button on the remote and pick the line on which that press shows up (*Anlernen*).
+   - optional, calendar reminders: under *Ansagen* switch on *Termine ansagen* and allow the
      app to read the calendar (`READ_CALENDAR`, asked for only then). Untick the calendars you
      do not want to hear.
 3. With the phone **unlocked**, do the assistant gesture on the hearing aid once. Android shows a
@@ -218,11 +221,11 @@ installed. The checklist line *Hörgeräte-Sprachtaste* shows who currently gets
 
 | Trigger | What it starts |
 |---|---|
-| Double tap on the hearing aid | the **remote session** if a remote is enrolled, the **echo test** if not. The setting *Hörgeräte-Tap startet* can change that to the echo test or the count session |
+| Double tap on the hearing aid | the **remote session** if a remote is enrolled, the **echo test** if not. The setting *Hörgeräte-Tap startet* (under *Einstellungen*) can change that to the echo test or the count session |
 | A press on the remote, no session open | a **remote session**, and the press is the first one announced. Only while *Shelly weckt auf* is on (the default); off is the silent mode for measuring reception over hours. Never during a phone call: the phone vibrates instead |
 | A press on the remote during a session | goes to that session |
 | A tap during a session | ends it |
-| Buttons on the screen, [adb](docs/adb-control.md) | any of the three: remote session, echo test, count session |
+| Buttons in the app (*Debug*, tab *Starten*), [adb](docs/adb-control.md) | any of the three: remote session, echo test, count session |
 
 The **remote session** announces every press in words. The **count session** answers every
 press with its running number instead ("eins", "zwei" …); it is a tool for measurement series
@@ -253,8 +256,8 @@ adb asks for it, and in the count session also on button 3.
 ### The journal
 
 Every event is written to a journal with three clocks, screen and lock state, Doze state, battery,
-the scan that is running and whether the assistant binding is alive. It is on the app's screen
-and in logcat:
+the scan that is running and whether the assistant binding is alive. It is in the app, under
+*Debug*, and in logcat:
 
 ```bash
 adb logcat -s LaraJournal
@@ -265,9 +268,9 @@ dozen or more per press); the files and logcat have them. *Heute teilen* and *Al
 the journal files to Android's share sheet. That is the only way the journal leaves the phone,
 and it contains Bluetooth addresses and device names. It never contains what an appointment is
 called, the name of a calendar or its account: of the calendar reminders it has counts, the
-numbers Android gives calendars and appointments, times and lengths only. *Zähler heute*
+numbers Android gives calendars and appointments, times and lengths only. The tab *Zähler*
 counts presses, gaps, taps and sessions from today's file, and a line typed into *Marker fürs
-Protokoll* becomes a journal line of its own.
+Protokoll* (tab *Starten*) becomes a journal line of its own.
 
 For repeatable series the app can be driven from a computer: start a session, change a scan
 setting, write a marker, simulate a press. See [`docs/adb-control.md`](docs/adb-control.md).
@@ -292,7 +295,7 @@ compileSdk 37.2, minSdk 36, targetSdk 36 (switch with `-Plara.targetSdk=37`).
 
 | Path | What |
 |---|---|
-| `core/` | pure Kotlin, no Android imports: journal format, BTHome parser, press tracking with loss counting, routing decisions, count logic, adb parameters, planning and wording of the calendar reminders, the day's channel times, the rules for the loudness of announcements; 471 JVM tests |
+| `core/` | pure Kotlin, no Android imports: journal format, BTHome parser, press tracking with loss counting, routing decisions, count logic, adb parameters, planning and wording of the calendar reminders, the day's channel times, the rules for the loudness of announcements, what the places of the screen show and say; 646 JVM tests |
 | `app/…/trigger` | the invisible activity that receives the hearing-aid tap |
 | `app/…/assistant` | the three services that make the app a digital assistant |
 | `app/…/input` | the router that turns every trigger into an action, and the tap setting |
@@ -302,7 +305,9 @@ compileSdk 37.2, minSdk 36, targetSdk 36 (switch with `-Plara.targetSdk=37`).
 | `app/…/announce` | unprompted announcements and the hourly test |
 | `app/…/calendar` | spoken reminders before appointments: reading the phone's calendar storage, the alarm, the choice of calendars |
 | `app/…/control` | the receiver for commands over adb |
-| `app/…/journal`, `app/…/ui` | journal, day counters, sharing; the one screen with its sections |
+| `app/…/journal` | journal, day counters, sharing |
+| `app/…/ui` | the screen: four places behind a menu (*Lara*, *Ansagen*, *Einstellungen*, *Debug*), the look (`ui/theme`) and the parts they are built from (`ui/kit`) |
+| `app/src/test` | pictures of every place, drawn on the computer without a phone (`./gradlew :app:recordRoborazziDebug`), and tests of the screen's behaviour |
 | `docs/design/` | the design document for this version and the one for the calendar reminders (German) |
 | `docs/measurements/` | what was measured on the device, with conditions |
 | `docs/research/` | the research and verification reports behind the design |

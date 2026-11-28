@@ -42,40 +42,6 @@ class AnnounceTextsTest {
         assertEquals("Stufe 18 von 25", AnnounceTexts.step(18, 25))
     }
 
-    // ---- the folded section
-
-    @Test
-    fun `folded, the section names the step of the announcements`() {
-        assertEquals("Stufe 18 von 25", AnnounceTexts.summary(own, live()))
-        // also without the aid: the step is the app's own
-        assertEquals("Stufe 18 von 25", AnnounceTexts.summary(own, live(mediaToAid = false)))
-    }
-
-    @Test
-    fun `folded, the own step is shown on today's scale`() {
-        assertEquals("Stufe 11 von 15", AnnounceTexts.summary(own, live(mediaMax = 15)))
-    }
-
-    @Test
-    fun `folded and following the phone, the section names the phone's step for the aid`() {
-        assertEquals("wie Telefon · Stufe 15 von 25", AnnounceTexts.summary(phone, live()))
-    }
-
-    @Test
-    fun `folded, no step is named that belongs to another output`() {
-        assertEquals("wie Telefon", AnnounceTexts.summary(phone, live(mediaToAid = false, mediaStep = 7)))
-        assertEquals("wie Telefon · stumm", AnnounceTexts.summary(phone, live(mediaMuted = true, mediaStep = 0)))
-        // the mute flag alone is enough: the index under it is not what plays
-        assertEquals("wie Telefon · stumm", AnnounceTexts.summary(phone, live(mediaMuted = true, mediaStep = 15)))
-    }
-
-    @Test
-    fun `folded, the assistant channel is named with Android's step`() {
-        assertEquals("Assistent-Kanal · Stufe 8 von 15", AnnounceTexts.summary(assistant, live()))
-        assertEquals("Assistent-Kanal", AnnounceTexts.summary(assistant, live(assistantToAid = false)))
-        assertEquals("Assistent-Kanal", AnnounceTexts.summary(assistant, live(assistantStep = null, assistantMax = null)))
-    }
-
     // ---- the status line
 
     @Test
@@ -181,23 +147,15 @@ class AnnounceTextsTest {
         assertEquals(18, AnnounceTexts.sliderStep(own, live()))
         assertEquals(18, AnnounceTexts.sliderStep(own, live(mediaToAid = false)))
         assertEquals(11, AnnounceTexts.sliderStep(own, live(mediaMax = 15)))
-        assertEquals("Stufe 18 von 25", AnnounceTexts.sliderLabel(own, live()))
     }
 
     @Test
     fun `following the phone, the slider shows the phone's step for the aid or nothing`() {
         assertEquals(15, AnnounceTexts.sliderStep(phone, live()))
-        assertEquals("Stufe 15 von 25", AnnounceTexts.sliderLabel(phone, live()))
         assertNull(AnnounceTexts.sliderStep(phone, live(mediaToAid = false, mediaStep = 7)))
         assertNull(AnnounceTexts.sliderStep(phone, live(mediaMuted = true, mediaStep = 0)))
         // muted over an index that is not 0: that index is not what plays
         assertNull(AnnounceTexts.sliderStep(phone, live(mediaMuted = true, mediaStep = 15)))
-        assertEquals("Stufe – von 25", AnnounceTexts.sliderLabel(phone, live(mediaToAid = false, mediaStep = 7)))
-    }
-
-    @Test
-    fun `while the slider is dragged its label follows the finger`() {
-        assertEquals("Stufe 21 von 25", AnnounceTexts.sliderLabel(own, live(), dragged = 21))
     }
 
     // ---- after a sample
@@ -255,9 +213,9 @@ class AnnounceTextsTest {
         )
         assertEquals("Abgebrochen: Eine Sitzung läuft.", AnnounceTexts.afterSample(report(Action.SET, ended = "session_busy")))
         // the speech engine refused, timed out, or the announcement broke off
-        assertEquals("Abgebrochen, siehe Protokoll (engine_refused).", AnnounceTexts.afterSample(report(Action.SET, ended = "engine_refused")))
-        assertEquals("Abgebrochen, siehe Protokoll (timeout).", AnnounceTexts.afterSample(report(Action.KEPT, ended = "timeout")))
-        assertEquals("Abgebrochen, siehe Protokoll (error).", AnnounceTexts.afterSample(report(Action.SET, ended = "error")))
+        assertEquals("Abgebrochen, siehe Protokoll unter Debug (engine_refused).", AnnounceTexts.afterSample(report(Action.SET, ended = "engine_refused")))
+        assertEquals("Abgebrochen, siehe Protokoll unter Debug (timeout).", AnnounceTexts.afterSample(report(Action.KEPT, ended = "timeout")))
+        assertEquals("Abgebrochen, siehe Protokoll unter Debug (error).", AnnounceTexts.afterSample(report(Action.SET, ended = "error")))
     }
 
     @Test
@@ -316,7 +274,7 @@ class AnnounceTextsTest {
         )
         assertEquals("Nicht gespielt: Kein Hörgerät gewählt.", AnnounceTexts.afterSample(report(notPlayed = "no_hearing_aid_selected")))
         assertEquals("Nicht gespielt: Eine Sitzung läuft.", AnnounceTexts.afterSample(report(notPlayed = "session_busy")))
-        assertEquals("Nicht gespielt, siehe Protokoll (no_speech_engine).", AnnounceTexts.afterSample(report(notPlayed = "no_speech_engine")))
+        assertEquals("Nicht gespielt, siehe Protokoll unter Debug (no_speech_engine).", AnnounceTexts.afterSample(report(notPlayed = "no_speech_engine")))
     }
 
     @Test

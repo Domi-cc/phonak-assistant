@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -161,10 +162,12 @@ internal fun FacedButton(
 private fun max(a: Dp, b: Dp): Dp = if (a > b) a else b
 
 /**
- * Two buttons that belong together ("Echo-Test jetzt", "Zählsitzung starten"). Side by side,
- * equally wide and equally high, when each label fits on one line of its half; otherwise
- * under each other across the full width. So a label is never squeezed into two lines, and
- * never broken inside a word, because its neighbour takes half of the screen.
+ * Two buttons that belong together ("Zählsitzung starten", "Ansage jetzt"). Side by side
+ * and equally high when both labels fit on one line: equally wide if each fits into its
+ * half, otherwise each as wide as its label needs plus an equal share of what is left.
+ * Under each other across the full width when they do not fit side by side. So a label is
+ * never squeezed into two lines, and never broken inside a word, because its neighbour takes
+ * half of the screen.
  *
  * Takes exactly the two buttons, usually in [ButtonSize.Compact].
  */
@@ -174,13 +177,15 @@ fun ButtonPair(modifier: Modifier = Modifier, gap: Dp = 12.dp, content: @Composa
         val width = constraints.maxWidth
         val between = gap.roundToPx()
         val half = (width - between) / 2
-        val beside = measurables.size == 2 && measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
-        if (beside) {
-            val height = measurables.maxOf { it.minIntrinsicHeight(half) }
-            val placeables = measurables.map { it.measure(Constraints.fixed(half, height)) }
+        val natural = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val spare = width - between - natural.sum()
+        if (measurables.size == 2 && spare >= 0) {
+            val widths = if (natural.all { it <= half }) listOf(half, half) else listOf(natural[0] + spare / 2, width - between - natural[0] - spare / 2)
+            val height = measurables.indices.maxOf { measurables[it].minIntrinsicHeight(widths[it]) }
+            val placeables = measurables.mapIndexed { index, measurable -> measurable.measure(Constraints.fixed(widths[index], height)) }
             layout(width, height) {
                 placeables[0].place(0, 0)
-                placeables[1].place(width - half, 0)
+                placeables[1].place(width - widths[1], 0)
             }
         } else {
             val placeables = measurables.map { it.measure(Constraints.fixedWidth(width)) }
@@ -287,9 +292,7 @@ fun ToggleRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
-            if (detail != null) {
-                Text(detail, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            }
+            if (detail != null) Detail(detail)
         }
         Spacer(Modifier.width(12.dp))
         // as wide as the longer of the two words, so that nothing shifts when the switch is thrown
@@ -486,6 +489,34 @@ fun SegmentedChoice(
                 }
                 y += rowHeights[rowIndex] - line
             }
+        }
+    }
+}
+
+/**
+ * A setting with a few values to choose from: its name, the values as a [SegmentedChoice],
+ * and under them one or two lines that say what the values mean. The explanation stands
+ * under the choice, so that name and choice are read as one.
+ *
+ * @param detail what the values mean; written as parts joined by " · " it breaks between them first
+ */
+@Composable
+fun ChoiceRow(
+    title: String,
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(title, color = scheme.onSurface, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(2.dp))
+        SegmentedChoice(options, selected, onSelect)
+        if (detail != null) {
+            Spacer(Modifier.height(2.dp))
+            Detail(detail)
         }
     }
 }

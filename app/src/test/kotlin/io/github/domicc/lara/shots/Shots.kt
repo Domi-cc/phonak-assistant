@@ -178,7 +178,7 @@ internal fun <A : ComponentActivity> shots(
             // Android lays a veil over the bottom edge behind a navigation bar with three buttons
             // unless the window asks it not to. The empty activity of a composable's picture
             // asks. An activity of the app is shown as it is: whether it has the veil is up to
-            // the activity (MainActivity is to switch it off when the new screens are built).
+            // the activity (MainActivity switches it off).
             if (plainNavigationBar) runOnUiThread { this.activity!!.window.isNavigationBarContrastEnforced = false }
             fill()
             mainClock.advanceTimeBy(atMs)

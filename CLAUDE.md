@@ -46,7 +46,8 @@ paths above take through the code:
   `SessionService` and stays there for 15 s after the session. The session's own scan
   (`SessionScan`) is gone.
 - `control/AdbReceiver` and [`docs/adb-control.md`](docs/adb-control.md); day counters and
-  journal sharing; a screen made of folding sections above the journal.
+  journal sharing; a screen made of folding sections above the journal (that screen is
+  replaced by the redesign, last point of this chapter).
 
 **Built after that, on 28 November 2026, not yet on the phone either** (the branch
 `calendar-reminders`, on top of `background-listener`; design:
@@ -64,8 +65,8 @@ confirmed:
   at process start, on that alarm, on a changed setting, and when the calendar storage reports a
   change. What is due, what waits, what is given up or was missed and what counts as announced
   is decided in `core/calendar/ReminderPlanner`, with tests.
-- The section "Kalender" on the screen (switch, permission, list of calendars, next
-  announcement, test button); `lara.CALENDAR` over adb and `calendar=` in `lara.STATUS`.
+- On the screen, today in the place "Ansagen": switch, permission, list of calendars, next
+  announcement, test button; `lara.CALENDAR` over adb and `calendar=` in `lara.STATUS`.
 - **`announce/Announcer` changed with it, and that is a measured path:** it now watches the
   output from the chime to the last word and cuts an announcement off when the hearing aid
   goes away or another device takes the sound over. Before, it asked once, seconds before
@@ -79,15 +80,16 @@ device:
 
 - `audio/AidChannels`: journals all day when a sound channel to the hearing aid is really open,
   whoever opened it (`aid_media_stream` for the media stream, `hfp_audio_state` for the voice
-  link), with the time it was open and whether it was this app's. "Zähler heute" adds the
+  link), with the time it was open and whether it was this app's. The counters (today "Debug", tab "Zähler") add the
   times up.
 - A safety net for the voice link: a link that is still up after its session is looked at
   again 3 s, 10 s and 30 s later and reported, in the journal (`aid_voice_link_stuck`) and
   with one vibration. It is stopped once more only if the session's own stop was not taken;
   by the Android source a second stop closes nothing otherwise. The decision is in
   `core/audio/StuckVoiceLink`, with tests.
-- Two buttons for the ear test in the section "Starten": "Stille-Test (5 s)" and "Klingt
-  wieder normal". A press in that section plays no click sound. The steps for the owner:
+- Two buttons for the ear test, today under "Debug", tab "Starten": "Stille-Test (5 s)" and
+  "Klingt wieder normal". A press on them plays no click sound (since the redesign no touch
+  in the app does). The steps for the owner:
   [`docs/measurements/hoerprobe.md`](docs/measurements/hoerprobe.md).
 - **`SessionService` and `Announcer` changed with it, and both are measured paths.**
   `SessionService` no longer writes `hfp_audio_state` itself (`AidChannels` does, all day) and
@@ -111,7 +113,7 @@ confirmed here, and no journal of it has been read.
 announcement is" below). It compiles, lint reports no errors and the core tests pass; nothing
 of it has run on a device:
 
-- A section "Ansagen" on the screen. The **volume channel** of the announcements is a setting,
+- A place for the announcements on the screen, "Ansagen". The **volume channel** of the announcements is a setting,
   and its default changed: chime and speech are now played as media and follow the phone's
   media volume. Before, they were played as assistant speech, and Android 17 keeps a volume of
   its own for that, which an app cannot set and which stood low on his phone. A slider in the
@@ -123,7 +125,7 @@ of it has run on a device:
   volume**: the phone's media volume, and only with that switch on or when the owner moves the
   slider. What it may touch, what it puts back, what it remembers until the value is back for
   good and when it looks again is decided in `core/announce/AnnounceVolumeRules`, with tests.
-- "Erinnerung testen" in the section "Kalender", and `lara.REHEARSE` over adb: the reminder
+- "Erinnerung testen" (today under "Ansagen"), and `lara.REHEARSE` over adb: the reminder
   for the next appointment exactly as it sounds ten minutes before it, or with the title
   "Beispieltermin" if there is none to name.
 - New journal lines that measure what the source could not tell: `announce_volume`,
@@ -137,6 +139,27 @@ of it has run on a device:
   block that ends every announcement, and the wake lock lasts 35 s at most instead of 25.
 - The steps for the owner: [`docs/measurements/lautstaerke.md`](docs/measurements/lautstaerke.md).
 
+**Built after that, on the same day, not yet on the phone: the redesign of the screen** (the
+branch `redesign`, on top of the commit tagged `apk/22`; what and how: "The redesign: look,
+kit, pictures" below). It compiles, lint reports no errors, the core tests pass and the
+pictures of every place are made on the computer; nothing of it has run on a device:
+
+- The one page of folding sections is gone. The app has four places in a menu at the foot:
+  **01 Lara** (the start screen: one sentence that says how things stand, what Lara says
+  next, the state in five rows, what happened last), **02 Ansagen** (how loud, the hourly
+  announcement, the reminders, the calendars), **03 Einstellungen** (hearing aid, remote
+  with its page "Shelly", the whole setup checklist, the scan settings, the build) and
+  **04 Debug** (the measuring instrument in four tabs: "Starten", "Zähler", "Live-Test",
+  "Protokoll").
+- A look of its own, taken from the owner's dashboard for Lara: dark, one mint accent,
+  corner brackets, monospace capitals. No dynamic colour any more.
+- What became of a press is said by a line under the button (from the journal's records
+  newer than the press), not only by the journal.
+- No touch in the app plays Android's click sound any more.
+- **Nothing outside the screen changed its behaviour.** Every button, switch, choice and
+  dialog of the old screen makes the call it made before; the table is in the redesign's
+  chapter.
+
 **Not built:** media keys, spoken menu, Hermes connection, speech recognition.
 
 ## Decisions the owner made
@@ -148,7 +171,7 @@ of it has run on a device:
 - **The app must not get in the way of the hearing aid's own job**, amplifying the surroundings. His words, on 28 November 2026: "Bitte beachten: die App soll nicht die eigtl Funktion des Hörgerätes stoppen. Kannst du prüfen ob das passiert? Z.b. weil der Soundkanal die Hörverstärkung stoppt oder sowas?" That is the decision. What the agents derived from it, and he has not confirmed: a sound channel to the hearing aid is opened only for as long as something is to be heard or said, it is never kept warm, and whatever opens one is weighed against the hearing time it costs. Today's sessions do not keep to the first two, and that is known: a session holds the voice link open with silence for the 30 s it waits for the next press (rule 5 is why it plays silence; how long it waits is his to decide). Change nothing on the strength of the derived rules without asking him. What is known about the cost, and what is still his to decide: "What a sound channel does to the hearing aid".
 - Presses on the remote are announced in words, not with tones. Every normal end of a session says "Beende".
 - The count session (running numbers instead of words) is a measurement tool he did not ask for. It stays available for series, from the screen and over adb, but it is never what a tap or a press starts by default.
-- The hearing aid is chosen once, by him, on the screen; the remote is searched and picked on the screen. Addresses are shown shortened there.
+- The hearing aid is chosen once, by him, on the screen; the remote is searched and picked on the screen (both under "Einstellungen"). Addresses are shown shortened there.
 - A spoken reminder ten minutes before an appointment: "In 10 Minuten: <Titel>". "Erstmal einfach": one fixed lead time, nothing to configure. The appointments come from the calendars on the phone (Google Calendar and whatever else is synced there), and which calendars are announced can be ticked on the screen.
 - **Announcements have to be loud enough, and how loud is his to set.** His words:
   "Terminerinnerung viel zu leise, wir brauchen die Möglichkeit diese Durchsagen von der
@@ -158,6 +181,19 @@ of it has run on a device:
   step with its restore, the sample, the button "Erinnerung testen") was decided by the
   agents from the research; he has not seen it yet. "How loud an announcement is" has it.
 - **Titles of appointments never go into the journal**, and neither do descriptions, locations, names of calendars or account names (those are e-mail addresses). He shares the journal for analysis, and it also goes to logcat. Counts, ids, times and lengths only; the same holds for adb answers and for exception texts. On the phone's own screen they may be shown.
+- **The screen is split into clear places with a menu, and it looks like his dashboard for
+  Lara.** His words, on 28 November 2026: "Baue bitte außerdem Mal ein ansprechendes Design
+  mit einem Menü, Einstellungen, Debug etc. Bisserl aufteilen alles und übersichtlich
+  machen. Und richtig sexy optisch bitte.", and, with three screenshots of the dashboard:
+  "So sieht das Dashboard von Lara aus, App könnte sich da optisch anpassen". That is the
+  request. Everything else about the redesign was decided by the agents and he has not seen
+  it: that there are four places and which (Lara, Ansagen, Einstellungen, Debug), the four
+  tabs of Debug, where each control went, the start screen with its sentence and its stage,
+  that a hearing aid which is chosen but not connected is a calm, amber state and red is
+  for real faults only, the loudness as a large figure over a slider in real steps, the
+  answer lines under the buttons, the wording of every new text, and that no touch in the
+  app clicks. The lists of these decisions, for him to confirm or change, are in "The
+  redesign: look, kit, pictures".
 - The signing key lives in GitHub Actions secrets; GitHub builds the signed APKs. The key is not copied to other machines.
 - The app shows its build number, and every APK he gets has a higher one than the last. He tests without a computer next to him and names the build when he reports. How that is kept: "Build, install, release" below.
 - He likes fast iterations with something to try on the phone, and short status messages in German.
@@ -202,7 +238,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   `org.jetbrains.kotlin.android` plugin. `compileSdk` is 37.2 (`release(37) { minorApiLevel = 2 }`),
   `minSdk` 36, `targetSdk` 36 (`-Plara.targetSdk=37` for the strict Android 17 audio rules).
 - `versionCode` is the number of commits, locally and in CI, so later builds install over earlier ones.
-  It is the build number the app shows at the top of its screen ("Build 18 · 0.1.0-dev · 9ff1cad").
+  It is the build number the app shows ("Build 18 · 0.1.0-dev · 9ff1cad"): at the top right of
+  its start screen and under "Einstellungen", "Über".
   The journal carries it as `versionCode`, with `commit` and `uncommitted`, in `process_start` and
   in the first line of every day file (`journal_day`).
 - **Every APK the owner gets has a higher build number than the one before.** The number only
@@ -228,9 +265,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 - Use **adb over Wi-Fi**: `adb mdns services`, then `adb connect <ip:port>`. A phone on a USB cable
   never reaches deep sleep, so cable measurements say little.
-- The app's journal is the main tool: on the screen, in logcat (`adb logcat -s LaraJournal`) and as
+- The app's journal is the main tool: on the screen (place "Debug"), in logcat (`adb logcat -s LaraJournal`) and as
   files (`adb exec-out "run-as io.github.domicc.lara sh -c 'cat files/journal/*.jsonl'"` on debug builds,
-  or "Heute teilen" on the screen). Every line has three clocks and the phone state (screen, lock,
+  or "Heute teilen" under "Debug"). Every line has three clocks and the phone state (screen, lock,
   Doze, role, binding, scan). The screen leaves out `shelly_packet` (one line per advertisement);
   logcat and the files have it.
 - The app can be driven over adb (start a session, change scan settings and the settings of the
@@ -248,7 +285,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 | Path | What |
 |---|---|
-| `core/` | pure Kotlin, 471 JVM tests: build label, journal format and names, BTHome parser, press tracking with loss counting, input model, routing (`Routing`, `WaitingInputs`), count logic, scan settings and start budget, adb parameters, day statistics with the channel times and their wording (`DayStats`, `ChannelTexts`), what a look at a voice link that stayed up does (`audio/StuckVoiceLink`), WAV reading, resampling, silence trimming, the calendar reminders (`calendar`: `ReminderPlanner`, `CalendarChoice`, the spoken lines in `CalendarTexts`), the loudness of announcements (`announce`: the settings, the rules for the media volume around an announcement in `AnnounceVolumeRules`, the lines of the screen in `AnnounceTexts`) |
+| `core/` | pure Kotlin, 646 JVM tests: build label, journal format and names, BTHome parser, press tracking with loss counting, input model, routing (`Routing`, `WaitingInputs`), count logic, scan settings and start budget, adb parameters, day statistics with the channel times and their wording (`DayStats`, `ChannelTexts`), what a look at a voice link that stayed up does (`audio/StuckVoiceLink`), WAV reading, resampling, silence trimming, the calendar reminders (`calendar`: `ReminderPlanner`, `CalendarChoice`, the spoken lines in `CalendarTexts`), the loudness of announcements (`announce`: the settings, the rules for the media volume around an announcement in `AnnounceVolumeRules`, the lines of the screen in `AnnounceTexts`), what the places of the screen show and say (`screen`: `StartScreen`, `AnsagenScreen`, `EinstellungenScreen`, `Checklist`, `ZaehlerScreen`, `NextAnnouncement`, `Recent`, `Answers`, `JournalLines`, `ScreenWords`) |
 | `app/…/trigger` | the invisible activity for the hearing-aid tap; hands the voice button of other devices on |
 | `app/…/assistant` | the three assistant services; `onReady` starts the listener and warms the phrases |
 | `app/…/input` | `InputRouter` (the only caller of `SessionService.start`), `TapStore` |
@@ -258,7 +295,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `app/…/announce` | unprompted announcements over the media channel, with the guard that cuts one off when its output changes; hourly test; the silence test; `AnnounceVolume` and `AnnounceVolumeStore` (how loud an announcement is: the settings, the phone's media volume around an announcement, the journal lines about Android's volumes) |
 | `app/…/calendar` | `CalendarReminders` (plans, announces, owns the one alarm and the observer), `CalendarReader` (the phone's calendar storage), `CalendarStore` (switch, choice of calendars, what was announced), `CalendarAlarmReceiver` |
 | `app/…/control` | `AdbReceiver` |
-| `app/…/journal`, `app/…/ui` | journal, day counters, sharing; setup checklist and the sections of the one screen |
+| `app/…/journal` | journal, day counters, sharing |
+| `app/…/ui` | the screen. `LaraScreen` (the root: menu, back gesture, permissions, the choice of the hearing aid), `ScreenState` (what the places show, read from the app), `Where` (where the owner is), `SetupStatus` (reads from Android what the setup checklist is made of), and one file per place: `StartPlace`, `AnsagenPlace`, `EinstellungenPlace` with `ShellyPage` and `HearingAidDialog`, `DebugPlace` with `DebugJournal`, `DebugZaehler` and `DebugLiveTest`. `ui/theme` is the look, `ui/kit` the parts every place is built from |
+| `app/src/test` | pictures of every place in every state, made on the computer (`shots`), and the tests of the screen's behaviour; in no APK |
 | `docs/design/` | design document for version 0.1 (German); its "Nachtrag" overrides the older text. `kalender-ansagen.md`: the calendar reminders |
 | `docs/measurements/` | what was measured on the device. `hoerprobe.md`: the ear test, step by step, for the owner (German). `lautstaerke.md`: the loudness of the announcements, step by step, for the owner (German) |
 | `docs/research/` | AI research and verification reports; leads, not facts. `hearing-function.md`: what a sound channel does to the hearing aid, with every source. `announce-volume.md`: what decides the loudness of an announcement, with every source |
@@ -270,12 +309,23 @@ raw device captures (they contain Bluetooth addresses) and the build agents' scr
 
 ## The redesign: look, kit, pictures
 
-Begun on 28 November 2026; nothing of it has been on the phone. The owner asked for a
+Built on 28 November 2026; nothing of it has been on the phone. The owner asked for a
 good-looking app split into clear places with a menu, and then pinned the look: the app speaks
 the visual language of his dashboard for Lara (a near-black ground, one mint accent, corner
 brackets instead of cards, thin lines, tracked monospace capitals, the phone's own two
-typefaces). The first part is in the tree. **No screen uses it yet:** `MainActivity` still
-draws today's one screen in Material You colours, and no behaviour has changed.
+typefaces). The app has four places in a menu at the foot (01 Lara, 02 Ansagen,
+03 Einstellungen, 04 Debug); "Einstellungen" opens the page "Shelly" and the choice of the
+hearing aid, "Debug" has four tabs. The old one-page screen of folding sections is gone, and
+with it its files (`ui/Section.kt` and the `*Section.kt` files, `ui/JournalPane.kt`).
+Nothing outside `ui/` changed its behaviour. What was touched there, and why it changes
+nothing: `shelly/RemotePhrases.forPress` and `announce/HourlyAnnouncement.timeText` now take
+their words from `core` (`RemoteWords.press`, `NextAnnouncement.timeSentence`; the same
+words, pinned by tests, so the phrase cache keeps its keys); `RemoteProgram.IDLE_LIMIT_MS`
+is no longer private; the reasons the announcer is called with and the name of the marker
+are written from `JournalNames` in `calendar/CalendarReminders`, `announce/HourlyAnnouncement`
+and `control/AdbReceiver` (the same strings, pinned by `JournalNamesTest`); and comments in
+`LaraApp`, `BuildInfo`, `announce/AnnounceVolume` and `AnnounceVolumeStore` name the places
+of the new screen.
 
 - `app/…/ui/theme`: `LaraTheme(dark)`. A dark and a light scheme in Material 3's roles, the
   colours Material has no role for (`LaraTheme.tokens`), the type scale (`LaraType` beside
@@ -284,18 +334,158 @@ draws today's one screen in Material You colours, and no behaviour has changed.
   not flash white.
 - `app/…/ui/kit`: the parts every screen is to be built from. Each is stateless (what it shows
   comes in as parameters) and says in its KDoc what it is for: `LaraScaffold`, `TopBar`,
-  `BottomMenu`, `BackRow`, `BracketFrame`, `Group`, `Hairline`, `StatusRow`, `KeyValueRow`,
-  `TitleRow`, `SpeechRow`, `FigureWithLabel`, `StatusChip`, `AnswerLine`, `EventLine`,
-  `JournalLine`, `LaraButton` (three sizes), `ButtonPair`, `LaraTextField`, `ToggleRow`,
-  `CheckRow`, `SegmentedChoice`, `StepSlider`, `RingGauge`, `ThinBar`, `AlertBlock`,
-  `CalmBlock`, `DialogFrame`, the drawn `Marks`, and the `Stage` of the start screen.
+  `BottomMenu`, `BackRow`, `BracketFrame` (and `FrameHeading`, its heading by itself), `Group`, `Hairline`, `StatusRow`, `KeyValueRow`,
+  `TitleRow`, `StatusLine`, `SpeechRow`, `FigureWithLabel`, `StatusChip`, `AnswerLine`,
+  `EventLine`, `JournalLine`, `LaraButton` (three sizes), `ButtonPair`, `LaraTextField`,
+  `ToggleRow`, `CheckRow`, `SegmentedChoice`, `ChoiceRow`, `StepSlider`,
+  `ThinBar`, `AlertBlock`, `CalmBlock`, `DialogFrame`, the drawn `Marks`, and the `Stage` of
+  the start screen.
+- `core/…/screen`: what the screen says, as pure functions with tests. `StartScreen.of(StartFacts)`
+  makes the start screen's model (`StartView`): the large sentence, the stage, the five rows
+  of "Zustand" with their levels, the word of the top bar, the marks of the menu, and the
+  alert for a real fault. `Checklist.rows(SetupFacts)` words and colours the eight rows of
+  the setup checklist from what the app reads from Android (`ui/SetupStatus` only reads);
+  its readings of the hearing aid, the remote, the listener and the phrases are also what
+  the start screen's rows and the tab "Live-Test" show, so one fact has one wording and one
+  colour everywhere. `NextAnnouncement` (the earlier of the next reminder and the next
+  full hour; its `timeSentence` is the one wording of "15 Uhr", which
+  `HourlyAnnouncement.timeText` speaks), `Recent` ("Zuletzt": journal records as plain
+  German lines; its `TYPES` is the list of record types it understands, everything else is
+  skipped), `Answers` (what became of a press, from the journal's records newer than the
+  press and the announce volume's report; a press is a `Pressed`, a moment on the journal's
+  clock and on the wall clock, because records of before the last start of the phone carry
+  larger elapsed times than a press after it), `ScreenWords`, `Place`, `Level`.
+  `AnsagenScreen.of(AnsagenFacts)` makes place 02 (how loud, whether the status line is
+  shown and in which colour; the next full hour; the reminders in their six states),
+  `EinstellungenScreen.of(EinstellungenFacts)` place 03 (the two devices, the checklist's
+  rows with their buttons, the count of what is open), `ZaehlerScreen.of(DayStats)` the
+  tab "Zähler" of place 04, `JournalLines` the lines of the journal as "Debug" lists them
+  (time with milliseconds, fields, what is marked red or amber). All of it reads only what
+  the app holds anyway. A reminder's title is not in the journal, so such a line reads
+  "Erinnerung an einen Termin".
+- `app/…/ui`: `LaraScreen` is the root (`MainActivity` only sets the window up and calls it
+  inside `LaraTheme`). `ScreenState` gathers what the places show from `LaraApp.instance`:
+  the stores' and the journal's flows, collected while the activity is visible, and what has
+  no flow (the setup checklist, Android's volumes, the session flag), read every second.
+  It hands the places finished views (`start`, `ansagen`, `einstellungen`: data classes
+  held as state, so a second in which nothing changed draws nothing again); the facts with
+  the clock in them stay inside it.
+  `Where` is the navigation: one saved value (place, the page "Shelly", the tab of Debug)
+  and the back gesture; no navigation library. A place is one branch of the `when` in
+  `LaraScreen`; only the place that is shown is composed. `LaraFrame` is what every place
+  stands in (top bar, page, menu) and is stateless, like every content composable:
+  `StartContent(view, build, onPlace, onRemedy)` draws the start screen from a `StartView`,
+  `StartPlace` is the thin wrapper that hands it the app's. The same pair for the others:
+  `AnsagenContent` / `AnsagenPlace`, `EinstellungenContent` / `EinstellungenPlace`,
+  `ShellyContent` / `ShellyPage`, `HearingAidChoice` / `HearingAidDialog`, and for Debug
+  one content composable per tab (`DebugStartenContent`, `DebugZaehlerContent`,
+  `DebugLiveTestContent`, `DebugProtokollContent`) under the one wrapper `DebugPlace`; a
+  content composable takes its callbacks as one class (`AnsagenActions`, …) whose defaults
+  do nothing. A wrapper owns what the old folding section owned: `AnsagenPlace` the request
+  for the calendar permission, `ShellyPage` the scan it searches with (given up when the
+  page is left), `DebugPlace` the scan of the live test. That scan is started and stopped
+  on the tab "Live-Test" and goes on while another tab of "Debug" is shown (which then says
+  "Der Scan des Live-Tests läuft."), so that a count session or the journal can be watched
+  next to the control scan, as with the old sections side by side; it is given up when the
+  place is left. The two scans are never on the screen together. The root keeps the text
+  of the marker field, so that a note is still there after a look at another place.
+  `Presses` (kept by the root) notes the moment of every press that is answered by a line,
+  so that the answer is read from journal records newer than the press and is still there
+  when the owner comes back from another place.
+- Where things went: **Ansagen** begins with the loudness as an instrument that is whole on
+  the first screen: the step as a large figure over the slider in real steps (letting go
+  plays the sample), directly under it "Erinnerung testen" (the one filled button), each
+  with its answer line, then the switch for the app's own step. A status line stands above
+  the figure only when it says more than the figure: amber or red when something is the
+  matter, and always with the app's own step, when it is the one place that tells the
+  phone's media volume. Then the hourly announcement with "Ansage jetzt", the reminders
+  with "Nächsten Termin jetzt ansagen", the calendars, and a last group "Zum Ausprobieren"
+  (the silence in front of an announcement, the volume channel). **Einstellungen** has the
+  hearing aid and what its tap starts, the remote and "Shelly weckt auf", the whole
+  checklist, "Ansagen neu erzeugen" (group "Stimme"; how many phrases are made stands in
+  the checklist's row "Stimme" and only there), the scan settings of the listener ("Für
+  Messungen") and "Über" with the build line ("Version"). The page **Shelly** has
+  forgetting, searching and enrolling; what the same kind of scan measures (events, gaps,
+  raw packets, "Passive Scan-Art") is the live test under Debug. **Debug** has four tabs.
+  "Starten": the three session buttons and "Ansage jetzt", the two buttons of the ear test,
+  the marker field, and under these tools, in the same frame, the newest lines of the
+  journal with "Heute teilen" and "Alle teilen", so that an ear test is one page. The tab
+  shares out its height itself (`DebugWithJournal`): the tabs and the journal's head
+  always stand, the journal keeps three lines, the tools scroll in what is left, and the
+  heading "Debug" is shown only when everything fits with it. "Zähler": today's numbers
+  with the two channel rows and their explanations. "Live-Test": the scan of the screen as
+  the positive control, with "Passive Scan-Art" directly under the scan button (switching
+  it restarts the running scan), the three figures, the senders heard, the events, the raw
+  packets, and the state of the listener in the checklist's words and colour. "Protokoll":
+  the journal at full height (the heading gives way where fewer than sixteen lines would
+  be left). The build line is not shown under "Debug": it stands on the start screen and
+  under "Über", and in the first line of every shared file.
+- One name for one thing: the spoken phrases of the sessions are called "Stimme" on the
+  screen (start screen, checklist, group), with "14 von 14 Sätze bereit"; "Ansagen" is
+  only the place for what Lara says by herself. The button keeps its label "Ansagen neu
+  erzeugen". A hearing aid that was not chosen reads "nicht gewählt" everywhere. An
+  explanation under a title is one or two whole sentences; parts joined by " · " are for
+  values ("läuft · Scan spar · passiv").
+- The journal on the screen (`core/…/screen/JournalLines`, drawn by the kit's `JournalLine`):
+  every record as it is written, the time with milliseconds, then the type, the state of
+  the phone if it was dark, locked or in Doze, and the fields; addresses shortened. Red
+  for a failure or a loss (the rules of the old screen, now with tests), amber for an
+  announcement that was skipped (`announce_skipped`, `calendar_test_skipped`: the colour
+  its answer line has), mint for the owner's own markers.
+- Every control of the old screen, where it is now, and whether it makes the call it made
+  (checked element by element against the inventory of the old screen and against what the
+  builds 21 and 22 added):
+
+  | Old screen | Now | Same call |
+  |---|---|---|
+  | Title "Lara im Ohr · Messmodus" | top bar of every place; "Einstellungen", "Über" | text only |
+  | Build line | start screen (note at the top right); "Einstellungen", "Über" | `BuildInfo.label` |
+  | Folding of a section | the menu, the tabs of "Debug", the page "Shelly" | what a fold gave up, leaving the place gives up |
+  | "Einrichtung": eight rows, "Beheben", "Wählen" | "Einstellungen", "Einrichtung"; five of the rows also on the start screen | yes (`fix` in `LaraScreen`); glyphs became dots, permissions are named in German, the words are made in `core` (`Checklist`), the row of the phrases is called "Stimme", and a listener that does not run on a phone without a remote is a hollow dot and no longer counted as open |
+  | Permission question, assistant settings, battery question | from "Beheben", and from the buttons of the start screen's alert | yes, with the same follow-up (`headset.connect`, `ListenerService.start`, re-read) |
+  | "Welches Gerät ist das Hörgerät?" | dialog, from "Einstellungen" (row of the hearing aid, "Wählen") and from the alert | yes; now survives a rotation |
+  | "Echo-Test jetzt", "Shelly-Sitzung", "Zählsitzung starten" | "Debug", "Starten" | yes, with an answer line |
+  | "Ansage jetzt" | "Ansagen" and "Debug", "Starten" | yes, one answer for both |
+  | "Stille-Test (5 s)", "Klingt wieder normal", their help text | "Debug", "Starten" | yes, with an answer line |
+  | "Stundenansage" | "Ansagen", "Zur vollen Stunde" | yes |
+  | "Marker fürs Protokoll", "Schreiben" | "Debug", "Starten" | yes; also the keyboard's "done" key; the text survives a change of place |
+  | "Termine ansagen", permission row with "Erlauben" / "Einstellungen", next reminder, list of calendars, help text | "Ansagen", "Vor Terminen" and "Kalender" | yes; the second button is called "Android-Einstellungen", the next reminder is a speech row |
+  | "Nächsten Termin jetzt ansagen" | "Ansagen", "Vor Terminen" | yes, with an answer line (red when the calendar could not be read) |
+  | "Erinnerung testen" | "Ansagen", "Lautstärke", directly under the slider | yes, with an answer line |
+  | Loudness: status line, slider with sample, "Eigene Lautstärke nur für Ansagen", the line after the sample | "Ansagen", "Lautstärke" | yes; the step is a large figure, and the status line is shown only when it says more than the figure |
+  | "Vorlauf vor der Ansage", "Lautstärke-Kanal" | "Ansagen", "Zum Ausprobieren" | yes |
+  | "Zähler heute": five rows and their explanation | "Debug", "Zähler" | read-only; the refresh every second is unchanged |
+  | Shelly: "Angelernt …" / "Vergessen", "Scan starten/stoppen" with its state, the senders with "Anlernen" | "Einstellungen", page "Shelly" | yes; own scan, stopped with `view_closed` |
+  | Shelly: "Passive Scan-Art", "Ereignisse · Lücken · Pakete", events, raw packets | "Debug", "Live-Test" (with a scan button of its own and the senders without "Anlernen") | yes, the restart on the switch included; the scan is the place's, runs on while another tab of "Debug" is shown and is stopped with `view_closed` when the place is left |
+  | "Hörgeräte-Tap startet", "Shelly weckt auf" | "Einstellungen", "Hörgerät" and "Shelly" | yes |
+  | "Scan ohne Sitzung", "Scan in der Sitzung", "Rettungs-Scan" | "Einstellungen", "Für Messungen" | yes |
+  | "Ansagen neu erzeugen" and its help text | "Einstellungen", "Stimme" | yes (grey while the phrases are being made, as before) |
+  | "Protokoll (neueste oben)", "Heute teilen", "Alle teilen" | "Debug", "Starten" (the newest lines) and "Protokoll" (full height) | yes |
+  | A line of the journal: time with milliseconds, type, phone state, fields | the same, as one running line | same content and the same rule for red |
+  | `onStart`, the poll every second, no click in "Starten" | `MainActivity.onStart` unchanged; `ScreenState`; no click anywhere in the app | yes |
+
+- Touch sounds are off in the whole app (`SoundEffectOnInteraction(enabled = false)` around
+  the root, and once more inside the dialog that chooses the hearing aid: a dialog is a
+  window of its own, and Compose 1.13 hands every window its own click sound; read from
+  the Compose library, not tried on the phone): Android would play them into the hearing
+  aid. The ripple stays.
 - `app/src/test`: pictures of composables, made on the computer (Roborazzi on Robolectric, no
   phone). `./gradlew :app:recordRoborazziDebug` writes them to `app/build/outputs/roborazzi/`.
   `KitShots` and `StageShots` are the gallery of the kit on six screens (`Screens` in
   `Shots.kt`: 448 dp dark and light, 448 dp at font scale 1.3, 524 dp at 0.85 with the
-  three-button bar, 360 dp, 360 dp at 1.3); `AppShots` is one picture of today's screen (its
-  journal shows the computer's clock, so it is not a picture to compare run against run).
-  `StepSliderTest` is the one test of behaviour. None of the test libraries is in an APK.
+  three-button bar, 360 dp, 360 dp at 1.3). `StartShots` is the start screen in each of its
+  states, drawn from invented state (`Invented`): that is how a picture of a place is
+  written, `LaraTheme { LaraFrame(bar, marks, place, {}) { TheContent(state, callbacks) } }`
+  inside `shot(...)`. `AnsagenShots` and `EinstellungenShots` do the same for the places 02
+  and 03, the page "Shelly" and the choice of the hearing aid, `DebugShots` for the four
+  tabs of place 04 (`…-full` is a whole page in one piece). `AppShots` starts the real `MainActivity` on the invented phone, walks the
+  menu and the tabs of Debug and opens the page and the dialog (its journal shows the computer's clock, so these
+  are not pictures to compare run against run). `StepSliderTest`, `WhereTest` and
+  `PlacesTest` are the tests of behaviour. `PlacesTest` shows that a control reaches its
+  callback: the two buttons of the start screen's alert and a row that leads somewhere,
+  every control of "Ansagen" (the row of the calendar permission in both of its forms), of
+  "Einstellungen", of the page "Shelly", of the choice of the hearing aid, and of the tabs
+  "Starten" and "Live-Test". None of the test libraries is in an APK.
   `lintDebug` compiles these tests, so renaming something they use breaks CI until they are
   adapted. CI does not run them.
 
@@ -305,8 +495,9 @@ What the kit takes for granted; keep to it when building screens:
   marks, crosses, warning signs or triangles: words, or the drawn `Marks`.
 - A hearing aid that is chosen but not connected is a **calm** state (amber; `CalmBlock`,
   `StageState.Calm`): it lies in its charger every night. The red `AlertBlock` is for real
-  faults only: no hearing aid chosen, a permission or the assistant role missing, the listener
-  not running. A missing remote is neither: a hollow dot.
+  faults only: no hearing aid chosen, a permission missing, the assistant role missing or
+  its service not bound, the hearing-aid voice key not Lara's, the listener not running
+  although a remote is enrolled. A missing remote is neither: a hollow dot.
 - Loudness is shown in its real steps ("Stufe 18 von 25", `StepSlider`), never in percent.
 - What became of a press is said by an `AnswerLine` under the control, never by a button
   that changes its label, and never by sound alone.
@@ -328,10 +519,99 @@ What the kit takes for granted; keep to it when building screens:
   stage, the ring of the status dot); nothing else is drawn again while it moves.
 - Every text of the app is German, so `LaraTheme` lays everything out from left to right.
 
-Left for the screens (not in the kit): setting `window.isNavigationBarContrastEnforced = false`
-in `MainActivity`; whether touch sounds are off in the whole app; what the start screen says
-in large letters while the hearing aid is not connected (the gallery's "Lara wartet." is a
-placeholder); whether a tap on the loudness track may jump to the tapped step, as Material's
+Decided by the agents while building the start screen, for the owner to confirm or change:
+
+- The large sentence is "Lara hört zu." when all is well, "Sitzung läuft." during a
+  session, "Lara spricht." while an announcement plays, "Stille-Test läuft." during the
+  silence test, and "Lara wartet." (amber full stop) while the hearing aid is not connected.
+- The word of the top bar: "Bereit", "Sitzung", "Spricht", "Stille" (the silence test),
+  "Achtung" (amber) and, for a real fault, "Stumm" when no hearing aid is chosen and
+  "Störung" for every other fault. A missing battery exemption, phrases that could not be
+  made and a calendar that may not or cannot be read turn the word to "Achtung" and put an
+  amber mark on the place in the menu where it is put right, with the stage as usual.
+- "A session is running" is the flag `SessionService.busy`, read with the poll every
+  second and at every journal line. "Lara spricht" is derived from the journal alone: an
+  `announce_start` that has no end yet and is at most 40 s old
+  (`StartScreen.SPEAKING_AT_MOST_MS`), not from `Announcer.playing`. So it can lag by the
+  time a journal line takes, and it is never shown for a session's own speech.
+- Real faults in this order, the first one shown: permissions, no hearing aid, the
+  assistant role, its service not bound, the voice key, the listener not running with a
+  remote enrolled.
+- A row of "Zustand" never ends in an ellipsis: when the name of the hearing aid or the
+  address of the remote does not fit beside the state, name and state go under the label,
+  and a name that fits nowhere is left out.
+- On a tall screen (the stage 360 dp high or more) the sentence of the stage is set one
+  step larger, if it then stays within two lines.
+
+Decided by the agents while building "Ansagen" and "Einstellungen", for the owner to confirm
+or change:
+
+- A hearing aid that is chosen and not connected shows as an amber block at the top of
+  "Ansagen" ("Hörgerät nicht verbunden", "Ansagen fallen aus, bis es wieder da ist. Liegt es
+  im Ladegerät, ist das in Ordnung.") and as an amber chip and dot under "Einstellungen".
+  The slider then shows a dash in place of a step and cannot be moved, as before.
+- The checklist uses three colours: red for what the start screen treats as a real fault,
+  amber for everything else that is not in order (the battery exemption, phrases that could
+  not be made, a listener without its scan), a hollow dot for what is neither. The colours
+  and the words are made once, in `core/…/screen/Checklist`, for the checklist, the start
+  screen and the live test. "n offen" counts the rows that are not in order, as before,
+  with one exception: a listener that does not run on a phone without a remote is a hollow
+  dot now and not counted (it has nothing to listen for; it was counted before).
+- "Erinnerung testen" stands directly under the loudness slider, not under "Vor Terminen":
+  it is how the loudness of a reminder is tried, and the two belong on the first screen.
+  Each of the four buttons and the slider has its own answer line.
+- The line that says what an announcement would be played with ("Medienlautstärke fürs
+  Hörgerät: Stufe 18 von 25") is shown only when it says more than the large figure:
+  amber or red, or with the app's own step, when it names the phone's.
+- The spoken phrases of the sessions are called "Stimme" on the screen ("14 von 14 Sätze
+  bereit"); the button is still "Ansagen neu erzeugen".
+- In the assistant channel the place shows Android's assistant volume as the large figure
+  over a slider that cannot be moved; before, it showed no slider there.
+- Missing permissions are named in German ("fehlt: Mikrofon, Geräte in der Nähe") instead of
+  by Android's constants. The button that leads to Android's page for the app after a
+  refused calendar permission is called "Android-Einstellungen" (it was "Einstellungen",
+  which is now a place). Explanations under a title are whole sentences.
+- Not built, although the proposal had them, because they would change what a button does:
+  a question before "Vergessen" and before enrolling another remote in place of the
+  enrolled one, and "Bluetooth öffnen".
+- "Ansage jetzt" stands in "Ansagen" and stays under "Debug": one call, one answer line.
+  The switch "Stundenansage" belongs to "Ansagen".
+
+Decided by the agents while building "Debug", for the owner to confirm or change:
+
+- The tab "Starten" has no group names: three pairs of buttons, the marker field, the help
+  text. "Klingt wieder normal" is its one filled button. One answer line stands under the
+  session buttons and "Ansage jetzt", one under the two buttons of the ear test (each for
+  the button pressed last), one under the marker field.
+- "Debug" does not show the build line (it stands on the start screen and under "Über",
+  and every shared file begins with it): its height goes to the buttons and the journal.
+  The heading "Debug" itself gives way on the two tabs with the journal where the screen
+  is too short for heading, tools and the journal's least lines (360 dp wide, or large
+  type); the eyebrow and the menu still say where one is.
+- The scan of the live test goes on while another tab of "Debug" is shown, and ends when
+  the place is left. The other tabs then show the line "Der Scan des Live-Tests läuft."
+- A skipped announcement is amber in the journal's list, like its answer line; red is for
+  failures and losses.
+- "Zählsitzung starten" and "Ansage jetzt" stand side by side also where the first needs
+  more than half of the width (a pair of buttons may be unequal); the two buttons of the
+  ear test stand under each other where both labels do not fit on one line.
+- A record of the journal is one running line (time, type, state of the phone, fields)
+  that wraps under its type, where the old screen had two fixed lines. A short record
+  takes one line now.
+- The tab "Live-Test" lists the senders it hears without the button "Anlernen": enrolling
+  is the page "Shelly". The explanation of "Passive Scan-Art" also says that it restarts
+  the running scan. An event before which the remote lost one, and a packet that cannot be
+  read, are red as before.
+- The keyboard's "done" key writes the marker, like "Schreiben".
+- An echo test asked for while a session is open is answered with "Läuft in der offenen
+  Sitzung" (the router hands it to that session, as before).
+- "Zähler" shows four numbers at a glance (Shelly, Lücken, Taps, Sitzungen; "Sitzungen" is
+  the sum of the three outcomes) above the rows of the old section, and a third channel
+  row "Beide zusammen", which was the summary of the folded section.
+- The counters are still brought up to date once a second while the app is on the screen,
+  on every place, not only on the tab that shows them.
+
+Still open: whether a tap on the loudness track may jump to the tapped step, as Material's
 slider does, or should move one step (a stray tap at the right end plays the sample at full
 loudness).
 
@@ -567,11 +847,11 @@ comes from.
     "tap and click sounds" are on by default, and not played in vibrate or silent mode).
     Typing, notifications and the lock sound do the same. Each one reads
     `aid_media_stream ... announcing=false`, or keeps the stream of an announcement open
-    for longer. The section "Starten" plays no click for its own buttons
-    (`SoundEffectOnInteraction`, read from the Compose library and not tried on the
-    phone); every other touch in the app still does. For the ear test the phone is put
-    on vibrate.
-- "Zähler heute" shows how often and how long each channel was open today: "Musik-Kanal"
+    for longer. No touch inside the app plays a click (`SoundEffectOnInteraction(enabled
+    = false)` around the whole screen, read from the Compose library and not tried on the
+    phone); the keyboard, Android's own dialogs and everything outside the app still do.
+    For the ear test the phone is put on vibrate.
+- The tab "Zähler" under "Debug" shows how often and how long each channel was open today: "Musik-Kanal"
   split into "App" and "anderes", "Sprach-Kanal" into "Sitzungen" and "anderes" (phone
   calls, the `callMs` of a session's link included). A channel is counted at the line that
   closes it (`core/stats/DayStats`); a closing line without `onMs` is an opening "ohne
@@ -580,7 +860,7 @@ comes from.
   link come up, so its line has no `onMs` and reads `session=false`. The counter takes the
   length from the clocks of that line and of the dead process's `connected` line, and the
   session from the dead process's lines.
-- Two buttons in the section "Starten". "Stille-Test (5 s)" plays five seconds of pure
+- Two buttons under "Debug", tab "Starten". "Stille-Test (5 s)" plays five seconds of pure
   silence over the media channel, through the announcer's checks and its guard, with no
   chime, no speech engine and no request for the audio focus (`announce_start` and
   `announce_end` with `reason=screen_silence` and `silence=true`). With Android's 3 s the
@@ -805,7 +1085,7 @@ media channel.
   announcement** (one that sets its own step uses the note itself; one that does not, with
   the switch off, in the other channel, while other media play or for the silence test,
   looks at it in the same moment and puts the owner's value back before it plays), the
-  start of the app, the app coming onto the screen, the section "Ansagen" being opened, a
+  start of the app, the app coming onto the screen, the place "Ansagen" being opened, a
   changed setting, and, only while a note waits, about a second after any audio device
   came or went, after the audio mode went back to normal, after the device for calls
   changed, after a voice link went down (the end of a session) and after Do Not Disturb
@@ -825,7 +1105,7 @@ media channel.
   not 3), the status line and that line say so instead of naming a step.
 - **The lead-in** is a setting for the ear test of point 7: the silence in front of the
   chime, 0.45 s (as before), 1.5 s or 3 s.
-- **"Erinnerung testen"** in the section "Kalender" plays the reminder for the next
+- **"Erinnerung testen"** under "Ansagen" plays the reminder for the next
   appointment as it sounds ten minutes before it (`CalendarReminders.rehearse`).
 
 **The limits**
@@ -898,8 +1178,8 @@ media channel.
   a restore or a put-back; `going_check`, three seconds after an announcement that ended
   with `output_going_away`; `announcement`; `devices`, `mode`, `communication_device`,
   `voice_link`, `dnd`, each a second after that changed and only while a note waits;
-  `screen`, when the app comes onto the screen; `section`, when the section "Ansagen" is
-  opened; `setting`): the settings, `route` (`aid`, `other`, `none`, `no_aid_selected`),
+  `screen`, when the app comes onto the screen; `section`, each time the place "Ansagen" is
+  opened (the word dates from the folding section it was); `setting`): the settings, `route` (`aid`, `other`, `none`, `no_aid_selected`),
   both volumes, `manageAssistantAudio` (`granted` or `denied`), the Android build, `note`
   (`none`, `pending`, `to_confirm`, with `noteBefore` and `noteSet`), and `leftover` (what
   became of it: `none`; `restored`, the owner's value was put back; `confirmed`, a restore
@@ -937,8 +1217,9 @@ What the port decided, where the two sides disagreed:
 - The scratch copy let a tap and a press start the count session. The owner wants words: tap and
   press start the remote session; the count session is the third program.
 - The session's own scan and the old search dialog are gone; `ForegroundScan` and the section
-  "Shelly: Suchen und Live-Test" replace them, with shortened addresses and the list of events
-  with burst sizes that the old live test had.
+  "Shelly: Suchen und Live-Test" replaced them, with shortened addresses and the list of events
+  with burst sizes that the old live test had. (Since the redesign that section is two
+  pages: "Shelly" under "Einstellungen" and the tab "Live-Test" under "Debug".)
 - `PromptCache` is the scratch copy's (status, rebuild, trimming) but keeps the file names of the
   version on the phone, so the phrases already synthesised there stay usable.
 - Not taken: the scratch copy's README, design document, CI workflows and `abortOnError = true`.
@@ -962,6 +1243,25 @@ Two reviews of the port, before it reached the phone, changed this:
   not measured).
 
 ## Next steps, in order
+
+**Before any of them, with the same install: look at the new screen on the phone.** It has
+only been seen in pictures made on the computer. Read off the phone what the pictures had
+to guess (`adb shell wm size`, `wm density`, `settings get system font_scale`, and the
+height of the status bar from `dumpsys window`), and try what no picture shows: the menu
+and the back gesture (from a place to the start screen, from the page "Shelly" to
+"Einstellungen", from the start screen out of the app); the keyboard under "Debug",
+"Starten" (the menu goes away, the marker field stays in view, "Schreiben" and the
+keyboard's "done" key both write); that no touch clicks in the hearing aid, on a page and
+in the dialog that chooses the hearing aid, which has the "no click" of its own (an
+`aid_media_stream` line with `announcing=false` right after a touch would be a click);
+that the scan of the page "Shelly" stops when the page is left, and that the scan of
+"Live-Test" goes on over the other tabs of "Debug" and stops when the place is left
+(`scan_stopped reason=view_closed`); the request for the calendar permission from
+"Ansagen"; the answer lines under the buttons next to the journal's lines; whether the
+loudness slider and the journal's list move smoothly while the screen reads its state
+every second; the ring of the stage and whether the red block flashes for a moment after
+an update, while Android has not bound the assistant service yet. Then show the owner the decisions listed under
+"The redesign: look, kit, pictures" and ask him.
 
 1. **The loudness of the announcements, on the phone.** His request, and everything about it
    is read from the source and untried. The steps for him:
@@ -1034,9 +1334,10 @@ Two reviews of the port, before it reached the phone, changed this:
 2. **The ear test.** It answers the owner's question, and only he can do it:
    [`docs/measurements/hoerprobe.md`](docs/measurements/hoerprobe.md). Install the build and look
    for `aid_channels_watching` in the journal. Then, with the phone on vibrate (its own
-   click and notification sounds open the same channel) and a radio at a steady level:
-   "Ansage jetzt", "Stille-Test (5 s)" and a session, each followed by "Klingt wieder
-   normal" the moment the room sounds as before; then "Heute teilen". How to read the journal: "What a
+   click and notification sounds open the same channel) and a radio at a steady level,
+   under "Debug", tab "Starten": "Ansage jetzt", "Stille-Test (5 s)" and a session, each
+   followed by "Klingt wieder normal" the moment the room sounds as before; then "Heute
+   teilen". How to read the journal: "What a
    sound channel does to the hearing aid" above. The same journal shows whether the reports
    about the media stream reach the app at all (read from the source, not tried). The open
    decisions listed there come after it. If the tap or the announcement does not work at
@@ -1057,7 +1358,7 @@ Two reviews of the port, before it reached the phone, changed this:
    them even if the points above make trouble. First the announcer, because every
    announcement now runs through its new guard: "Ansage jetzt" and "Beende" after a tap are
    still heard to the end (`announce_end result=ok`; a false alarm of the guard would read
-   `output_lost`). Then switch on "Termine ansagen" in the section "Kalender" and grant the
+   `output_lost`). Then switch on "Termine ansagen" under "Ansagen" and grant the
    permission; the calendars are listed with the ticks the calendar app has; "Nächsten Termin
    jetzt ansagen" is heard. **Press that button again and switch the hearing aid off in the
    middle of the sentence: nothing may come out of the phone** (`announce_end` with
@@ -1077,7 +1378,7 @@ Two reviews of the port, before it reached the phone, changed this:
    active scan type), and the same in a session with the phone in a pocket. The count session
    and the adb commands are made for this.
 6. Let the hourly test run for a day and read alarm lateness and outcome per Doze state. The
-   same day gives the phone's own share of channel time ("Zähler heute").
+   same day gives the phone's own share of channel time ("Debug", tab "Zähler").
 7. Update the design document to the measurements, then design the spoken menu.
 8. Media keys through `SET_MEDIA_KEY_LISTENER` (adb-grantable, slot was free on this phone).
 9. Hermes: HTTP API server (port 8642, bearer key), not the WebSocket; reach it over WireGuard.
@@ -1100,7 +1401,7 @@ session when the process ended gets no `calendar_gave_up` line (it shows up as
 `calendar_missed` if the process is back within the hour); the first plan after a process
 start reports as missed also what it could never have announced (an appointment entered
 after its begin while the process was gone); an announcement longer than 20 s is cut off
-(`announce_end result=timeout`); everything in `app/…/calendar`, the section on the screen
+(`announce_end result=timeout`); everything in `app/…/calendar`, its part of the screen
 and the announcer's guard have no unit tests of their own (the decisions are tested in
 `core`, the calls into Android are not), and how long a read of the calendar takes has not
 been measured.
@@ -1192,11 +1493,59 @@ by the timing of the engine is before its first word, but that is a race and not
 guarantee. The speech engine is
 told what to play with before every announcement; that it follows from one announcement to
 the next is not tried. The screen reads Android's volumes once a second on the main thread
-while it is visible, and the tap that opens the section "Ansagen" still plays Android's
-click (both left for the redesign of the screen). `AnnounceVolume`, its store, the section
-on the screen and the changed `Announcer` have no unit tests of their own (the decisions are
-tested in `core`); which reason "Erinnerung testen" journals for its sample title
+while it is visible, on every place (the redesign kept that; the click of a tap in the app
+is gone with it). `AnnounceVolume`, its store and the changed `Announcer` have no unit
+tests of their own (the decisions and the lines of the screen are tested in `core`); which reason "Erinnerung testen" journals for its sample title
 (`sampleWhy`) is decided in `CalendarReminders` and has no test either.
 The journal gains two lines per announcement with the switch off (`announce_volume`,
 `announce_volume_mid`) and four with it on (also `announce_volume_restore` and the
 `volume_state` of the look that confirms the restore).
+
+Known gaps of the redesign. **Nothing of it has run on the phone**, and what a picture
+cannot show is untried: the keyboard, the back gesture, the touch sounds, the scans that
+stop with their page or place, the permission requests, everything that moves. The screens
+the pictures are drawn on are guesses (the owner's phone is taken to be 524 dp wide at font
+scale 0.85 with three buttons; the status bar's height is assumed). On a narrow phone with
+large type "Debug" stays tight: at 360 dp and font scale 1.3 the tab "Starten" shows the
+tabs (in two rows) and three buttons above the journal and the rest of its tools only
+after scrolling, and the tab "Protokoll" shows two to three records at a time; nothing is
+cut off or overlaps. At 360 dp and normal type, and at 448 dp and font scale 1.3, every
+button of "Starten" is on the screen, without the heading "Debug". A journal record that
+is longer than a line is broken where the line ends, also inside a word. The alert of the
+start screen is longer than the screen at 360 dp and font scale 1.3 for the two faults
+with the longest texts (the assistant role, its service): its second button is reached by
+scrolling. An answer line is read from the journal's newest records: after a restart of
+the activity (a rotation, a change of the theme) the moments of the presses are forgotten
+and the lines are gone; and an answer whose record has scrolled out of the journal's
+recent lines disappears. The session buttons share one answer, which is that of the
+session started last from the screen, whichever button started it; so do the two buttons
+of the ear test. `volume_state trigger=section` is now written each time the place
+"Ansagen" is opened, which is more often than a section was unfolded. The journal's list
+is drawn anew whenever a line is added (as before), and all of its lines are formatted
+anew then (half a millisecond for 300 records on a desktop; not measured on the phone).
+The places are handed views that change only when something on the screen does, but the
+start screen's clocks and the "vor 5 s" of a fresh press still change every second while
+they show; whether anything stutters is for the first look on the phone.
+
+Wordings and names that exist twice, to be kept equal by hand:
+
+- The answer lines, "Zuletzt" and the word of the top bar read journal records by name
+  (`announce_start`, `session_start`, `session_link_up`, `input_routed`, `calendar_test`,
+  `calendar_test_skipped`, `calendar_plan_error`, `calendar_provider_error`, the routes
+  `start_remote` and `wake_remote`, and their fields). Those names are written out in
+  `core/…/screen` and again where the app writes the records (`audio`, `input`, `calendar`,
+  `announce`). Shared constants exist only for the reasons of the announcements and for
+  the marker (`JournalNames.REASON_…`, `KIND_REHEARSAL`, `MARKER`). The tests feed the
+  models with records of their own, so a record that is renamed where it is written makes
+  an answer line or a line of "Zuletzt" go quiet with every test green. When those
+  packages are touched again: move the names into `JournalNames` and use them on both sides.
+- The next full hour is worked out twice: `NextAnnouncement.fullHourAfter` for the screen
+  and `HourlyAnnouncement.nextFullHour` for the alarm. The alarm's arithmetic is a measured
+  path and was left alone; the two differ at most in the hour of a change of the clocks.
+  The sentence itself ("15 Uhr") has one wording, `NextAnnouncement.timeSentence`.
+
+`LaraScreen`, `ScreenState` and the wrappers of the places have no tests of their own: the
+models are tested in `core`, the content composables are drawn in the pictures, that their
+controls reach their callbacks is tested in `PlacesTest`, and the real activity is only
+started and walked through in `AppShots`. `SetupStatus` (what the app reads from Android
+for the checklist) has no test; its words and colours are `Checklist`'s and tested.

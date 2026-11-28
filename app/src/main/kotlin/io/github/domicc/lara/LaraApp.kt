@@ -46,7 +46,7 @@ class LaraApp : Application() {
         private set
 
     /**
-     * How loud an announcement is: the settings of the section "Ansagen", the phone's media
+     * How loud an announcement is: the settings of the place "Ansagen", the phone's media
      * volume around an announcement, and what the journal learns about Android's volumes.
      */
     lateinit var volume: AnnounceVolume

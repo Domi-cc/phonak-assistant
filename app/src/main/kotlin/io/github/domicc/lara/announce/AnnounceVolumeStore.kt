@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * What the app remembers about the loudness of its announcements between starts: the
- * settings of the section "Ansagen" (channel, own step for announcements, lead-in), the note
+ * settings of the place "Ansagen" (channel, own step for announcements, lead-in), the note
  * of a media volume it changed and has not put back for good yet, and the Android build whose
  * volume curves it has journaled. Kept in app-private preferences.
  *

@@ -47,15 +47,15 @@ lara -a lara.MARK --es text "'ab jetzt 2 h Ruhe'"
 
 | Command | Parameters | What it does |
 |---|---|---|
-| `lara.REMOTE` | none | Starts a remote session, like "Shelly-Sitzung" on the screen: every press is announced in words ("Taste 1 kurz"). |
-| `lara.ECHO` | none | Starts the echo test, like "Echo-Test jetzt" on the screen. During a remote session or a count session the echo test runs inside that session; if it fails there, the journal says so (`session_remote_echo_failed`, `session_count_echo_failed`) and the session goes on. |
-| `lara.COUNT` | none | Starts a count session, like "Zählsitzung starten" on the screen: every press gets its running number. |
+| `lara.REMOTE` | none | Starts a remote session, like "Shelly-Sitzung" under "Debug", tab "Starten": every press is announced in words ("Taste 1 kurz"). |
+| `lara.ECHO` | none | Starts the echo test, like "Echo-Test jetzt" there. During a remote session or a count session the echo test runs inside that session; if it fails there, the journal says so (`session_remote_echo_failed`, `session_count_echo_failed`) and the session goes on. |
+| `lara.COUNT` | none | Starts a count session, like "Zählsitzung starten" there: every press gets its running number. |
 | `lara.SET` | any of the settings below | Changes the settings that are named and leaves the others as they are. Answers with all settings. |
 | `lara.MARK` | `--es text "..."` | Writes a `marker` line with this text into the journal. |
 | `lara.PRESS` | `--ei button 1..4` (default 1), `--es gesture <word>` (default `press`), `--ei missed 0..99` (default 0) | Simulates a press of the remote. See below. |
 | `lara.STATUS` | none | Changes nothing. Answers with the settings and the state of the app. |
 | `lara.CALENDAR` | none | Plans the calendar reminders anew, as a change in the calendar would, and answers with the numbers of that plan. See below. |
-| `lara.REHEARSE` | none | Plays the reminder for the next appointment as it sounds ten minutes before it, like "Erinnerung testen" on the screen. See below. |
+| `lara.REHEARSE` | none | Plays the reminder for the next appointment as it sounds ten minutes before it, like "Erinnerung testen" under "Ansagen". See below. |
 
 `lara.REMOTE`, `lara.ECHO` and `lara.COUNT` answer `ok` as soon as the session is asked for. Whether it opened is in the journal: `session_link_up`, `session_end`, or `session_refused` and `session_busy` if it did not start. A session is busy until `session_link_down`, a moment after its `session_end`: wait for that line, or a second, before you ask for the next one.
 
@@ -63,18 +63,18 @@ Every session ends the same way: after 30 s without a press, on a long press of 
 
 ### Settings for `lara.SET`
 
-| Extra | Values | Setting on the screen |
+| Extra | Values | Setting on the screen, and where it is |
 |---|---|---|
-| `--es tap` | `remote`, `echo`, `count` | "Hörgeräte-Tap startet": what a double tap on the hearing aid starts. The default is `remote`; while no remote is enrolled, a tap with that setting runs the echo test. |
-| `--ez wake` | `true`, `false` | "Shelly weckt auf": a press outside a session opens a remote session. `false` is the silent mode in which presses outside a session are only journaled and counted. |
-| `--es idle` | `low_power`, `balanced`, `low_latency` | "Scan ohne Sitzung" (spar, mittel, schnell) |
-| `--es session` | `low_power`, `balanced`, `low_latency` | "Scan in der Sitzung": the mode while a remote session or a count session is open. An echo test on its own does not change the scan. |
-| `--ez passive` | `true`, `false` | "Passive Scan-Art"; `false` is Android's default scan type |
-| `--ez rescue` | `true`, `false` | "Rettungs-Scan" |
+| `--es tap` | `remote`, `echo`, `count` | "Hörgeräte-Tap startet" (Einstellungen): what a double tap on the hearing aid starts. The default is `remote`; while no remote is enrolled, a tap with that setting runs the echo test. |
+| `--ez wake` | `true`, `false` | "Shelly weckt auf" (Einstellungen): a press outside a session opens a remote session. `false` is the silent mode in which presses outside a session are only journaled and counted. |
+| `--es idle` | `low_power`, `balanced`, `low_latency` | "Scan ohne Sitzung" (Einstellungen, "Für Messungen"; spar, mittel, schnell) |
+| `--es session` | `low_power`, `balanced`, `low_latency` | "Scan in der Sitzung" (the same group): the mode while a remote session or a count session is open. An echo test on its own does not change the scan. |
+| `--ez passive` | `true`, `false` | "Passive Scan-Art" (Debug, tab "Live-Test"); `false` is Android's default scan type |
+| `--ez rescue` | `true`, `false` | "Rettungs-Scan" (Einstellungen, "Für Messungen") |
 | `--ei refresh` | minutes, 0 to 1440 | How often the scans are registered anew as a precaution; 0, the default, switches that off. Not on the screen. See the warning below. |
-| `--es channel` | `media`, `assistant` | "Lautstärke-Kanal": which of Android's volumes an announcement is played under. The default is `media`. See "How loud announcements are" below. |
-| `--es level` | `off`, or a step from 1 to the phone's highest media step (`--ei level 18` works too) | "Eigene Lautstärke nur für Ansagen". A number switches it on with that step; `off` switches it off and keeps the step. Never 0. Only applied in the channel `media`: with `channel=assistant` the step is stored and shown, and the app sets nothing. |
-| `--ei leadin` | `450`, `1500`, `3000` (milliseconds) | "Vorlauf vor der Ansage": the silence in front of the chime of an announcement |
+| `--es channel` | `media`, `assistant` | "Lautstärke-Kanal" (Ansagen, "Zum Ausprobieren"): which of Android's volumes an announcement is played under. The default is `media`. See "How loud announcements are" below. |
+| `--es level` | `off`, or a step from 1 to the phone's highest media step (`--ei level 18` works too) | "Eigene Lautstärke nur für Ansagen" (Ansagen). A number switches it on with that step; `off` switches it off and keeps the step. Never 0. Only applied in the channel `media`: with `channel=assistant` the step is stored and shown, and the app sets nothing. |
+| `--ei leadin` | `450`, `1500`, `3000` (milliseconds) | "Vorlauf vor der Ansage" (Ansagen, "Zum Ausprobieren"): the silence in front of the chime of an announcement |
 
 ```sh
 lara -a lara.SET --es idle low_power --es session low_latency
@@ -113,7 +113,7 @@ It tests nothing of the radio path. To keep the measurements clean, a simulated 
 
 - is journaled as `sim_press`, never as `shelly_press`,
 - carries `origin=simulated` in every line it causes (`input_routed`, `session_remote_press`, `session_count`, and as `trigger` in all `session_*` lines of a session it opened),
-- is not counted under "Shelly-Ereignisse" on the screen and does not change "letzter Druck".
+- is not counted under "Shelly-Ereignisse" (Debug, tab "Zähler") and does not change the time of the last press the screen shows ("Druck vor …").
 
 A session that a simulated press opens is a real session with the hearing aid and counts under "Sitzungen".
 
@@ -130,7 +130,7 @@ Match the fields by name, not by position.
 - `hearingAid` is `connected`, `not_connected` or `not_selected`. Without a selected hearing aid the app stays silent.
 - `prompts` is how many spoken phrases are ready; while some are missing the app plays tones instead.
 - `calendar` is the state of the spoken calendar reminders ("Termine ansagen"): `off`, `on`, or `no_permission` if they are switched on but the app may not read the calendar.
-- `channel`, `level` and `leadin` are the settings of the section "Ansagen", as `lara.SET` takes them. `level` is `off` or the step the app sets for an announcement in the channel `media`; with `channel=assistant` a step is shown here too, but the app sets no volume in that channel.
+- `channel`, `level` and `leadin` are the settings of the place "Ansagen" on the screen, as `lara.SET` takes them. `level` is `off` or the step the app sets for an announcement in the channel `media`; with `channel=assistant` a step is shown here too, but the app sets no volume in that channel.
 - `mediaStep` is the phone's media volume right now, as step/highest step. It is the hearing aid's only while `mediaToAid=true`, which means that Android would send media to the selected hearing aid and to nothing else; with another output the step is that output's. `mediaMuted=true` means that media are muted, by hand or by Do Not Disturb: announcements in the channel `media` are then silent.
 
 ### How loud announcements are
@@ -157,7 +157,7 @@ The answer is `ok rehearsal asked for`, at once. What became of it is in the jou
 
 ### Calendar reminders: `lara.CALENDAR`
 
-Ten minutes before an appointment the app says "In 10 Minuten: Zahnarzt" into the hearing aid, if "Termine ansagen" is switched on in the section "Kalender". The rules are in [`docs/design/kalender-ansagen.md`](design/kalender-ansagen.md) (German). The switch and the choice of calendars are on the screen only; over adb you can ask for a new plan and read its numbers:
+Ten minutes before an appointment the app says "In 10 Minuten: Zahnarzt" into the hearing aid, if "Termine ansagen" is switched on under "Ansagen". The rules are in [`docs/design/kalender-ansagen.md`](design/kalender-ansagen.md) (German). The switch and the choice of calendars are on the screen only; over adb you can ask for a new plan and read its numbers:
 
 ```sh
 lara -a lara.CALENDAR

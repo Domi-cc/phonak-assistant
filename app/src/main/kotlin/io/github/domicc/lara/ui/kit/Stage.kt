@@ -56,6 +56,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import io.github.domicc.lara.ui.theme.LaraGrid
 import io.github.domicc.lara.ui.theme.LaraTheme
@@ -182,7 +186,9 @@ sealed interface StageState {
  * sentence of up to three lines. On a screen that has height left over it should take that
  * height, up to a square as on the dashboard: `Modifier.takesSpare(upToWidth = 1f)` on the
  * stage and `Modifier.takesSpare()` on the frame around it. At 300 dp it is a letterbox; with
- * 430 dp and more the ring has the dashboard's proportion.
+ * 430 dp and more the ring has the dashboard's proportion. From 360 dp on the sentence is set
+ * one step larger, if it then still fits in two lines: the largest room does not get the
+ * smallest sentence.
  *
  * Everything is drawn from the size the stage really has. A corner label takes two lines at
  * most (at the top left: the caption one, the detail two); when the two labels at the foot do
@@ -199,6 +205,31 @@ sealed interface StageState {
  */
 @Composable
 fun Stage(state: StageState, modifier: Modifier = Modifier, moving: Boolean = motionEnabled()) {
+    // The sentence grows with the stage: on a tall screen the stage becomes a square, and a
+    // sentence in the type of the low stage would be the smallest thing in the largest room.
+    BoxWithConstraints(modifier, propagateMinConstraints = true) {
+        val measurer = rememberTextMeasurer()
+        val large = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 39.sp)
+        val words = when (state) {
+            is StageState.Next -> "„${state.sentence}“"
+            is StageState.Session -> state.said?.let { "„$it“" } ?: state.waiting
+            is StageState.Empty -> state.text
+            is StageState.Calm -> state.sentence + "."
+        }
+        val roomy = minHeight >= RoomyFrom && constraints.hasBoundedWidth &&
+            // only a sentence that stays within two lines: a long title keeps the smaller type
+            remember(words, constraints.maxWidth, large) {
+                measurer.measure(words, large.copy(lineBreak = LineBreak.Heading), constraints = Constraints(maxWidth = constraints.maxWidth * 7 / 10)).lineCount <= 2
+            }
+        StageBody(state, if (roomy) large else MaterialTheme.typography.headlineMedium, moving)
+    }
+}
+
+/** From this height on the stage sets its sentence one step larger. */
+private val RoomyFrom = 360.dp
+
+@Composable
+private fun StageBody(state: StageState, sentenceStyle: TextStyle, moving: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val tokens = LaraTheme.tokens
     val colors = tokens.stage
@@ -261,7 +292,6 @@ fun Stage(state: StageState, modifier: Modifier = Modifier, moving: Boolean = mo
         }
     }
     val labelLine = with(LocalDensity.current) { LaraType.label.lineHeight.toDp() }
-    val sentenceStyle = MaterialTheme.typography.headlineMedium
     val lineStyle = MaterialTheme.typography.bodyMedium
 
     val spoken = listOfNotNull(state.caption, state.detail, time, sentence.text, line, state.source, state.note)
@@ -290,7 +320,7 @@ fun Stage(state: StageState, modifier: Modifier = Modifier, moving: Boolean = mo
                 }
             }
             // 2: the sentence
-            Words(sentence, sentenceColor, line, quoted, divideWords = false)
+            Words(sentence, sentenceColor, sentenceStyle, line, quoted, divideWords = false)
             // 3: bottom left
             Row {
                 state.source?.let {
@@ -304,14 +334,14 @@ fun Stage(state: StageState, modifier: Modifier = Modifier, moving: Boolean = mo
                 state.note?.let { Caps(it, LaraType.label, scheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 2) }
             }
             // 5: the sentence once more, with its words divided. Only one of the two is ever laid out.
-            Words(sentence, sentenceColor, line, quoted, divideWords = true)
+            Words(sentence, sentenceColor, sentenceStyle, line, quoted, divideWords = true)
             // 6, 7: the two rings that leave the plate, half a cycle apart
             if (session) {
                 Ring(colors.plateRim, phase, ahead = 0f, still = 1.05f to 0.45f)
                 Ring(colors.plateRim, phase, ahead = 0.5f, still = 1.11f to 0.22f)
             }
         },
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clipToBounds()
             // Brushes, strokes and the pieces of the arcs are built once for a geometry and kept.
@@ -498,7 +528,7 @@ fun Stage(state: StageState, modifier: Modifier = Modifier, moving: Boolean = mo
  * words that would have fitted on the next line ("In 10 Minu-ten").
  */
 @Composable
-private fun Words(sentence: AnnotatedString, color: Color, line: String?, quoted: Boolean, divideWords: Boolean) {
+private fun Words(sentence: AnnotatedString, color: Color, style: TextStyle, line: String?, quoted: Boolean, divideWords: Boolean) {
     // how many letters of a sentence that does not fit are kept; found by laying it out
     var keep by remember(sentence) { mutableIntStateOf(Int.MAX_VALUE) }
     var laidOutAt by remember(sentence) { mutableIntStateOf(-1) }
@@ -511,7 +541,7 @@ private fun Words(sentence: AnnotatedString, color: Color, line: String?, quoted
         Text(
             shown,
             color = color,
-            style = MaterialTheme.typography.headlineMedium.copy(
+            style = style.copy(
                 lineBreak = LineBreak.Heading,
                 hyphens = if (divideWords) Hyphens.Auto else Hyphens.None,
                 localeList = German,

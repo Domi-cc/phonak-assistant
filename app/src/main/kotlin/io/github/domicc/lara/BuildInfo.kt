@@ -3,8 +3,9 @@ package io.github.domicc.lara
 import io.github.domicc.lara.core.version.BuildLabel
 
 /**
- * Which build this is, in the two forms the app uses: the line at the top of the screen and
- * the fields of the journal lines that say which build wrote them. The values are fixed when
+ * Which build this is, in the two forms the app uses: the line the screen shows (at the top
+ * right of the start screen and under "Einstellungen", "Über") and the fields of the journal
+ * lines that say which build wrote them. The values are fixed when
  * the app is built (app/build.gradle.kts).
  */
 object BuildInfo {

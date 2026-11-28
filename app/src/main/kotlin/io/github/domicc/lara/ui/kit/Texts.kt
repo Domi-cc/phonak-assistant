@@ -2,6 +2,7 @@ package io.github.domicc.lara.ui.kit
 
 import android.provider.Settings
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -75,6 +76,17 @@ internal fun Caps(
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * The line or two of explanation under the title of a row. Written as parts joined by " · "
+ * ("ein Druck öffnet eine Sitzung · aus = stiller Modus: …") it breaks between the parts
+ * first, like every such line; a part that is longer than a line wraps inside itself.
+ */
+@Composable
+internal fun Detail(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    val style = MaterialTheme.typography.bodyMedium
+    if (Dot in text) DotLine(text, style, color, modifier) else Text(text, modifier = modifier, color = color, style = style)
 }
 
 /** What stands between the parts of a line: a middle dot with a space on each side. */

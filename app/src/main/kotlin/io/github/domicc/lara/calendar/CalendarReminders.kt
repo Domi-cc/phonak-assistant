@@ -17,6 +17,7 @@ import io.github.domicc.lara.core.calendar.InstanceKey
 import io.github.domicc.lara.core.calendar.Reminder
 import io.github.domicc.lara.core.calendar.ReminderPlanner
 import io.github.domicc.lara.core.calendar.WakeKind
+import io.github.domicc.lara.core.journal.JournalNames
 import io.github.domicc.lara.input.InputRouter
 import io.github.domicc.lara.journal.Journal
 import kotlinx.coroutines.CancellationException
@@ -608,14 +609,14 @@ class CalendarReminders(
 
     private companion object {
         /** The reason the announcer journals for a reminder, and for the line of the test button. */
-        const val REASON = "calendar"
-        const val REASON_TEST = "calendar_test"
+        const val REASON = JournalNames.REASON_REMINDER
+        const val REASON_TEST = JournalNames.REASON_NEXT_EVENT
 
         /** The reason the announcer journals for "Erinnerung testen". */
-        const val REASON_REHEARSAL = "calendar_rehearsal"
+        const val REASON_REHEARSAL = JournalNames.REASON_REHEARSAL
 
         /** What tells the line of "Erinnerung testen" from that of "Nächsten Termin jetzt ansagen". */
-        const val KIND_REHEARSAL = "rehearsal"
+        const val KIND_REHEARSAL = JournalNames.KIND_REHEARSAL
 
         /** How long after the last reported change the calendar is read. */
         const val CHANGE_SETTLE_MS = 3_000L

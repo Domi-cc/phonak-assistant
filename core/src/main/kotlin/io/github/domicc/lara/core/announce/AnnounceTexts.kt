@@ -57,7 +57,7 @@ data class VolumeReport(
 )
 
 /**
- * The German lines of the section "Ansagen" and the sentence of the loudness sample. Here and
+ * The German lines of the place "Ansagen" and the sentence of the loudness sample. Here and
  * not in the screen's code, so that the wording is tested like the rules.
  */
 object AnnounceTexts {
@@ -66,19 +66,19 @@ object AnnounceTexts {
     const val SAMPLE_REASON = "volume_sample"
 
     const val OWN_LEVEL = "Eigene Lautstärke nur für Ansagen"
-    const val OWN_LEVEL_DETAIL =
-        "die App stellt die Medienlautstärke für die Dauer der Ansage und danach zurück · aus: Ansagen sind so laut wie die Medien des Telefons"
+    const val OWN_LEVEL_DETAIL = "Die App stellt die Medienlautstärke dann nur für die Dauer einer Ansage und danach zurück."
     const val LEAD_IN = "Vorlauf vor der Ansage"
     const val LEAD_IN_DETAIL =
-        "Stille vor dem Ton, damit das Hörgerät umschalten kann · länger für die Hörprobe, ob der Anfang zu leise ist · " +
-            "länger heißt auch: das Hörgerät bleibt bei jeder Ansage länger im Streaming-Programm"
+        "Stille vor dem Ton, damit das Hörgerät umschalten kann. Länger zeigt die Hörprobe, ob der Anfang zu leise ist; " +
+            "das Hörgerät bleibt dann bei jeder Ansage länger im Streaming-Programm."
     const val CHANNEL = "Lautstärke-Kanal"
     const val CHANNEL_DETAIL =
-        "Medien: so laut wie die Medienlautstärke, mit Regler und Lautstärketasten zu stellen · " +
-            "Assistent: Androids eigene Assistenten-Lautstärke, wie in den Builds davor"
+        "Medien folgt der Medienlautstärke, mit Regler und Lautstärketasten. " +
+            "Assistent ist Androids eigene Assistenten-Lautstärke, wie in den Builds davor."
 
     /** Under the slider while announcements follow the phone. */
-    const val PHONE_SLIDER_DETAIL = "Der Regler stellt die Medienlautstärke des Telefons fürs Hörgerät, dauerhaft, wie die Lautstärketasten."
+    const val PHONE_SLIDER_DETAIL =
+        "Loslassen spielt eine Probe. Der Regler stellt die Medienlautstärke des Telefons fürs Hörgerät, dauerhaft, wie die Lautstärketasten."
 
     /**
      * Under the slider while the app sets its own step. That the volume keys reach an
@@ -86,7 +86,7 @@ object AnnounceTexts {
      * says so.
      */
     const val OWN_SLIDER_DETAIL =
-        "Der Regler gilt nur für Ansagen. Soweit bekannt, ändern die Lautstärketasten während einer Ansage diese Stufe " +
+        "Loslassen spielt eine Probe. Der Regler gilt nur für Ansagen. Soweit bekannt, ändern die Lautstärketasten während einer Ansage diese Stufe " +
             "(noch nicht am Telefon geprüft). Die höchste Stufe ist das Lauteste, was das Telefon senden kann."
 
     /** In place of the slider in the assistant channel. */
@@ -118,25 +118,6 @@ object AnnounceTexts {
     fun channel(channel: AnnounceChannel): String = when (channel) {
         AnnounceChannel.MEDIA -> "Medien"
         AnnounceChannel.ASSISTANT -> "Assistent"
-    }
-
-    /**
-     * For the folded section: "Stufe 18 von 25" with a step of the app's own, "wie Telefon ·
-     * Stufe 15 von 25" without. A step of the phone is only named while it is the hearing
-     * aid's: with another output the number belongs to that one.
-     */
-    fun summary(settings: AnnounceSettings, live: VolumeLive): String {
-        if (settings.channel == AnnounceChannel.ASSISTANT) {
-            val step = live.assistantStep
-            val max = live.assistantMax
-            return if (live.assistantToAid && step != null && max != null) "Assistent-Kanal · ${step(step, max)}" else "Assistent-Kanal"
-        }
-        settings.own?.let { own -> return step(own.on(live.mediaMax).step, live.mediaMax) }
-        return when {
-            !live.mediaToAid -> "wie Telefon"
-            live.mediaSilent -> "wie Telefon · stumm"
-            else -> "wie Telefon · " + step(live.mediaStep, live.mediaMax)
-        }
     }
 
     /**
@@ -175,16 +156,6 @@ object AnnounceTexts {
         settings.own != null -> settings.own!!.on(live.mediaMax).step
         live.mediaToAid && !live.mediaSilent -> live.mediaStep
         else -> null
-    }
-
-    /**
-     * "Stufe 18 von 25" next to the slider, "Stufe – von 25" while there is no step to show.
-     *
-     * @param dragged the step under the finger while the slider is being moved
-     */
-    fun sliderLabel(settings: AnnounceSettings, live: VolumeLive, dragged: Int? = null): String {
-        val step = dragged ?: sliderStep(settings, live)
-        return if (step == null) "Stufe – von ${live.mediaMax}" else step(step, live.mediaMax)
     }
 
     /** "Android hat die Änderung nicht übernommen (Bitte nicht stören)". */
@@ -230,7 +201,7 @@ object AnnounceTexts {
             "no_hearing_aid_selected" -> return "Nicht gespielt: $NO_AID."
             "hearing_aid_not_connected", "output_is_not_the_hearing_aid", "output_changed" -> return "Nicht gespielt: $NOT_THE_OUTPUT."
             "session_busy" -> return "Nicht gespielt: Eine Sitzung läuft."
-            else -> return "Nicht gespielt, siehe Protokoll (${report.notPlayed})."
+            else -> return "Nicht gespielt, siehe Protokoll unter Debug (${report.notPlayed})."
         }
         // begun, but not spoken to its end: how much of it was heard nobody knows
         when (report.ended) {
@@ -238,7 +209,7 @@ object AnnounceTexts {
             "superseded" -> return null
             "output_lost", AnnounceVolumeRules.RESULT_GOING_AWAY -> return "Abgebrochen: $NO_LONGER_THE_OUTPUT."
             "session_busy" -> return "Abgebrochen: Eine Sitzung läuft."
-            else -> return "Abgebrochen, siehe Protokoll (${report.ended})."
+            else -> return "Abgebrochen, siehe Protokoll unter Debug (${report.ended})."
         }
         if (!report.governsMusic) {
             return "Gespielt, aber Android führt diese Ansage nicht unter der Medienlautstärke: Die Stufe wirkt nicht auf sie."
