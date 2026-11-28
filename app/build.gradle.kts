@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 // Signing: one key for debug and release, so every build replaces the installed one without
@@ -121,6 +122,14 @@ android {
     lint {
         abortOnError = false
     }
+
+    // Pictures of the screens without a phone: app/src/test runs on the computer (Robolectric)
+    // and needs the app's resources and manifest there. See app/src/test/.../shots/Shots.kt.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -132,4 +141,12 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Only for the pictures of the screens (./gradlew :app:recordRoborazziDebug): none of this
+    // is in an APK. Robolectric draws, Roborazzi saves the PNG, Compose's test library holds the
+    // clock still so that a screen with a never-ending animation can be drawn at all.
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.compose.ui.test)
 }

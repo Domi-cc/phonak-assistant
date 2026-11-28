@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The ground of the app's dark scheme: `background` in ui/theme/LaraColors.kt. -->
+    <color name="lara_ground">#070D0F</color>
+</resources>

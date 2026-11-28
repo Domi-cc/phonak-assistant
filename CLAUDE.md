@@ -268,6 +268,73 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Not in the repository, only on the owner's desktop under `.local/` (git-ignored): the keystore,
 raw device captures (they contain Bluetooth addresses) and the build agents' scratch material.
 
+## The redesign: look, kit, pictures
+
+Begun on 28 November 2026; nothing of it has been on the phone. The owner asked for a
+good-looking app split into clear places with a menu, and then pinned the look: the app speaks
+the visual language of his dashboard for Lara (a near-black ground, one mint accent, corner
+brackets instead of cards, thin lines, tracked monospace capitals, the phone's own two
+typefaces). The first part is in the tree. **No screen uses it yet:** `MainActivity` still
+draws today's one screen in Material You colours, and no behaviour has changed.
+
+- `app/…/ui/theme`: `LaraTheme(dark)`. A dark and a light scheme in Material 3's roles, the
+  colours Material has no role for (`LaraTheme.tokens`), the type scale (`LaraType` beside
+  Material's), the grid (`LaraGrid`). Dark leads; never dynamic colour. `Theme.Lara` in
+  `res/values*/themes.xml` is only the window before the first frame, so that a start does
+  not flash white.
+- `app/…/ui/kit`: the parts every screen is to be built from. Each is stateless (what it shows
+  comes in as parameters) and says in its KDoc what it is for: `LaraScaffold`, `TopBar`,
+  `BottomMenu`, `BackRow`, `BracketFrame`, `Group`, `Hairline`, `StatusRow`, `KeyValueRow`,
+  `TitleRow`, `SpeechRow`, `FigureWithLabel`, `StatusChip`, `AnswerLine`, `EventLine`,
+  `JournalLine`, `LaraButton` (three sizes), `ButtonPair`, `LaraTextField`, `ToggleRow`,
+  `CheckRow`, `SegmentedChoice`, `StepSlider`, `RingGauge`, `ThinBar`, `AlertBlock`,
+  `CalmBlock`, `DialogFrame`, the drawn `Marks`, and the `Stage` of the start screen.
+- `app/src/test`: pictures of composables, made on the computer (Roborazzi on Robolectric, no
+  phone). `./gradlew :app:recordRoborazziDebug` writes them to `app/build/outputs/roborazzi/`.
+  `KitShots` and `StageShots` are the gallery of the kit on six screens (`Screens` in
+  `Shots.kt`: 448 dp dark and light, 448 dp at font scale 1.3, 524 dp at 0.85 with the
+  three-button bar, 360 dp, 360 dp at 1.3); `AppShots` is one picture of today's screen (its
+  journal shows the computer's clock, so it is not a picture to compare run against run).
+  `StepSliderTest` is the one test of behaviour. None of the test libraries is in an APK.
+  `lintDebug` compiles these tests, so renaming something they use breaks CI until they are
+  adapted. CI does not run them.
+
+What the kit takes for granted; keep to it when building screens:
+
+- The monospace face has ONE weight: never medium or bold in it. It has no arrows, check
+  marks, crosses, warning signs or triangles: words, or the drawn `Marks`.
+- A hearing aid that is chosen but not connected is a **calm** state (amber; `CalmBlock`,
+  `StageState.Calm`): it lies in its charger every night. The red `AlertBlock` is for real
+  faults only: no hearing aid chosen, a permission or the assistant role missing, the listener
+  not running. A missing remote is neither: a hollow dot.
+- Loudness is shown in its real steps ("Stufe 18 von 25", `StepSlider`), never in percent.
+- What became of a press is said by an `AnswerLine` under the control, never by a button
+  that changes its label, and never by sound alone.
+- At most one filled button per group. Nothing under 12 sp, nothing to hit under 48 dp.
+  Two buttons side by side go into a `ButtonPair`, which stacks them when a label would wrap.
+- Layout is relative to the width (360 to 540 dp, font scale 0.85 to 1.3) and takes the room
+  of the system bars from `WindowInsets`. The owner's phone is probably about 524 dp wide at
+  font scale 0.85 with three-button navigation; not confirmed (`adb shell wm size`,
+  `wm density`, `settings get system font_scale`).
+- **The stage takes the height a screen has left over**, up to a square as on the dashboard:
+  `Modifier.takesSpare()` on the frame and `Modifier.takesSpare(upToWidth = 1f)` on the
+  `Stage`, inside a `LaraScaffold` (`StageShots.Start` shows it). At its minimum of 300 dp it
+  is a letterbox. Its ring is one piece or absent, never fragments; no state is readable from
+  the scenery alone.
+- A line of parts is written with " · " between them ("Termin · Beginn 14:30"). The kit
+  breaks such a line only between parts and draws no dot at the start or end of a line.
+- Motion only where it shows live state, and none when animations are switched off in
+  Android's settings (`motionEnabled()`). What moves is a layer of its own (the rings of the
+  stage, the ring of the status dot); nothing else is drawn again while it moves.
+- Every text of the app is German, so `LaraTheme` lays everything out from left to right.
+
+Left for the screens (not in the kit): setting `window.isNavigationBarContrastEnforced = false`
+in `MainActivity`; whether touch sounds are off in the whole app; what the start screen says
+in large letters while the hearing aid is not connected (the gallery's "Lara wartet." is a
+placeholder); whether a tap on the loudness track may jump to the tapped step, as Material's
+slider does, or should move one step (a stray tap at the right end plays the sample at full
+loudness).
+
 ## How the inputs fit together
 
 Worth knowing before changing anything between a trigger and a sound:
