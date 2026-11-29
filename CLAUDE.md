@@ -1389,7 +1389,11 @@ an update, while Android has not bound the assistant service yet. Then show the 
 7. Update the design document to the measurements, then design the spoken menu.
 8. Media keys through `SET_MEDIA_KEY_LISTENER` (adb-grantable, slot was free on this phone).
 9. Hermes: HTTP API server (port 8642, bearer key), not the WebSocket; reach it over WireGuard.
-   See `docs/research/verify-hermes-api.md`.
+   See `docs/research/verify-hermes-api.md`. That report read the source and never talked to a
+   running server: `tools/lara-check.sh` sends the first requests (health, capabilities, one
+   one-word turn) with the address and the key from `.local/lara.env`. Not run yet. A second
+   reading of the upstream docs on 29 November 2026 found nothing that contradicts the report;
+   the newest release was then v0.23.5.
 10. First release: the owner decides when. The secrets are in place.
 
 Known gaps of the port, none of them urgent: the journal has no size limit and old day files
