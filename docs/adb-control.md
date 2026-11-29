@@ -218,6 +218,12 @@ lara -a lara.SET --es session low_latency
 lara -a lara.MARK --es text "'Reihe 2: echter Shelly, Sitzung schnell'"
 ```
 
+## The helper script
+
+[`tools/device.sh`](../tools/device.sh) wraps the lines of this page for a sitting at the computer: `connect` (wireless debugging), `install`, `status`, `first-check`, `shots` (a picture of every place of the screen and of every tab of Debug), `rehearse <step>` (plays the reminder at that step of the media volume and prints what the journal says about it), `lines <regex>` and `journal` (fetches the journal files). What it fetches goes to `.local/device/`, which git ignores; it holds Bluetooth addresses, device names and possibly the title of an appointment in a picture.
+
+**State: written, not yet run against the phone.** Its first run is its test, the `shots` command above all: it finds the menu and the tabs by their words in Android's dump of the screen and stops if a word is not there.
+
 ## Things to know before measuring
 
 - **USB keeps the phone awake.** On a cable the phone charges and does not go into deep sleep, so nothing measured that way says anything about standby. Use wireless debugging, or run `adb shell dumpsys battery unplug` before and `adb shell dumpsys battery reset` after.

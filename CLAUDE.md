@@ -254,7 +254,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
     refuses to install a lower `versionCode` over a higher one.
 - An APK sent through the chat has to stay under 30 MiB: build with `-Plara.compressDex=true`.
 - **Without the key** (any machine but the owner's desktop): a local build is signed with a debug
-  key and **cannot** replace the installed app. Push the branch and let GitHub build it:
+  key and **cannot** replace the installed app. The same holds on the desktop in a git worktree
+  that has no `.local/keystore/` of its own (build 24 was first built in one): build in the
+  worktree that has it, and check the certificate of every APK before it goes out. Push the branch and let GitHub build it:
   `gh workflow run release.yml --ref <branch>`, then `gh run download`. See [`docs/release.md`](docs/release.md).
 - A release is a tag `vX.Y.Z` on `main`. No release has been cut yet; the owner wants to decide when.
 - Git: branch, pull request, wait for `ci`, merge. The owner allowed merging. Commits carry his
@@ -274,6 +276,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   announcements, write a marker, simulate a press, ask for the status, ask for a new plan of the
   calendar reminders, rehearse a reminder):
   [`docs/adb-control.md`](docs/adb-control.md). Not tried on the phone yet.
+- [`tools/device.sh`](tools/device.sh) does a sitting's routine in one line each: `connect`,
+  `install`, `status`, `first-check`, `shots` (a picture of every place and Debug tab, with the
+  display's size, density and font scale beside them), `rehearse <step>` (one reminder at that
+  media step, with its journal lines), `lines <regex>`, `journal`. Fetched files go to
+  `.local/device/` and stay out of git. Written without a phone at hand: its first run is its test.
 - Useful system tags: `HeadsetService`, `HeadsetStateMachine`, `ActivityTaskManager`,
   `AS.AudioDeviceBroker`, `BtScan.ScanManager`. More commands: README, "Debugging toolkit".
 - An update restarts the app. Do not install while the owner is in the middle of a test, and not
