@@ -174,7 +174,9 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   and heard six announcements ("da kam viel mehr als ich gedrückt habe"): the remote often sends
   "hold" while a button is down and "press" or "long" when it is released, and build 24 said both.
   Since build 29 "hold" and "hold release" are journaled (`session_remote_held`) and not said;
-  the rule is `core/shelly/RemoteSession`. Still open: a single "einer fehlt" before a press can be
+  the rule is `core/shelly/RemoteSession`. Confirmed on the phone the same day, locked and dark:
+  four presses, four announcements, two `session_remote_held`, no loss, each announcement right
+  after its press. A "hold" caught by the slow scan opens the session like a press does. Still open: a single "einer fehlt" before a press can be
   that press's own "hold", which the slow scan outside a session often misses.
 - The count session (running numbers instead of words) is a measurement tool he did not ask for. It stays available for series, from the screen and over adb, but it is never what a tap or a press starts by default.
 - The hearing aid is chosen once, by him, on the screen; the remote is searched and picked on the screen (both under "Einstellungen"). Addresses are shown shortened there.
