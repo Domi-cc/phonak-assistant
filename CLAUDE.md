@@ -170,6 +170,12 @@ pictures of every place are made on the computer; nothing of it has run on a dev
 - All sound goes to the Phonak only. **Never** to a car kit, another headset or the phone speaker. He stressed this.
 - **The app must not get in the way of the hearing aid's own job**, amplifying the surroundings. His words, on 28 November 2026: "Bitte beachten: die App soll nicht die eigtl Funktion des Hörgerätes stoppen. Kannst du prüfen ob das passiert? Z.b. weil der Soundkanal die Hörverstärkung stoppt oder sowas?" That is the decision. What the agents derived from it, and he has not confirmed: a sound channel to the hearing aid is opened only for as long as something is to be heard or said, it is never kept warm, and whatever opens one is weighed against the hearing time it costs. Today's sessions do not keep to the first two, and that is known: a session holds the voice link open with silence for the 30 s it waits for the next press (rule 5 is why it plays silence; how long it waits is his to decide). Change nothing on the strength of the derived rules without asking him. What is known about the cost, and what is still his to decide: "What a sound channel does to the hearing aid".
 - Presses on the remote are announced in words, not with tones. Every normal end of a session says "Beende".
+- **One physical press is one announcement.** On 30 November 2026 he pressed four buttons once each
+  and heard six announcements ("da kam viel mehr als ich gedrückt habe"): the remote often sends
+  "hold" while a button is down and "press" or "long" when it is released, and build 24 said both.
+  Since build 29 "hold" and "hold release" are journaled (`session_remote_held`) and not said;
+  the rule is `core/shelly/RemoteSession`. Still open: a single "einer fehlt" before a press can be
+  that press's own "hold", which the slow scan outside a session often misses.
 - The count session (running numbers instead of words) is a measurement tool he did not ask for. It stays available for series, from the screen and over adb, but it is never what a tap or a press starts by default.
 - The hearing aid is chosen once, by him, on the screen; the remote is searched and picked on the screen (both under "Einstellungen"). Addresses are shown shortened there.
 - A spoken reminder ten minutes before an appointment: "In 10 Minuten: <Titel>". "Erstmal einfach": one fixed lead time, nothing to configure. The appointments come from the calendars on the phone (Google Calendar and whatever else is synced there), and which calendars are announced can be ticked on the screen.

@@ -102,7 +102,7 @@ Gestures: `press`, `double`, `triple`, `long`, `long_double`, `long_triple`, `ho
 A simulated press takes the same way through the app as a real one from the point where a real one has been recognised: input bus, router, session. It needs no enrolled remote.
 
 - **Outside a session**, with "Shelly weckt auf" switched on, it opens a remote session and is the first press that session announces. Not while the phone is in a call or ringing: then it is given up (`input_dropped` with `reason=phone_call`) and the phone vibrates.
-- **In a remote session** it is announced in words, whatever the gesture ("Taste 2 doppelt", "Taste 1 gehalten"), and does nothing else. A long press of button 4 ends the session.
+- **In a remote session** it is announced in words ("Taste 2 doppelt") and does nothing else. `hold` and `hold_release` are the exception: they are journaled (`session_remote_held`) and not said, because the remote sends them while a button is down and the press itself when it is released. A long press of button 4 ends the session.
 - **In a count session** buttons 1, 2 and 4 are counted aloud and button 3 runs the echo test. `hold` and `hold_release` get no number and start no echo test (`session_count_held`): the remote sends `long` or `press` when a held button is released, and that is what counts. A long press of button 4 ends the session and gets no number.
 
 `unknown` does nothing anywhere (`input_routed` with `route=none`).
