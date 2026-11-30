@@ -289,8 +289,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   `install`, `status`, `first-check`, `shots` (a picture of every place and Debug tab, with the
   display's size, density and font scale beside them), `rehearse <step>` (one reminder at that
   media step, with its journal lines), `lines <regex>`, `journal`. Fetched files go to
-  `.local/device/` and stay out of git. `status`, `first-check`, `rehearse`, `lines` and `shots` ran
-  on the phone on 30 November 2026; `connect`, `install` and `journal` have not run yet. Results of
+  `.local/device/` and stay out of git. `status`, `first-check`, `rehearse`, `lines`, `shots`,
+  `install` and `journal` ran on the phone on 30 November 2026; only `connect` has not run yet. Results of
   that sitting: [`docs/measurements/lautstaerke.md`](docs/measurements/lautstaerke.md), "Ergebnis".
 - Useful system tags: `HeadsetService`, `HeadsetStateMachine`, `ActivityTaskManager`,
   `AS.AudioDeviceBroker`, `BtScan.ScanManager`. More commands: README, "Debugging toolkit".

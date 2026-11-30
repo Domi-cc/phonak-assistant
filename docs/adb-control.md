@@ -222,7 +222,7 @@ lara -a lara.MARK --es text "'Reihe 2: echter Shelly, Sitzung schnell'"
 
 [`tools/device.sh`](../tools/device.sh) wraps the lines of this page for a sitting at the computer: `connect` (wireless debugging), `install`, `status`, `first-check`, `shots` (a picture of every place of the screen and of every tab of Debug), `rehearse <step>` (plays the reminder at that step of the media volume and prints what the journal says about it), `lines <regex>` and `journal` (fetches the journal files). What it fetches goes to `.local/device/`, which git ignores; it holds Bluetooth addresses, device names and possibly the title of an appointment in a picture.
 
-**State: ran against the phone on 30 November 2026 (build 24).** `status`, `first-check`, `rehearse`, `lines` and `shots` did their work on the first run; `shots` found the menu and every tab by their words in Android's dump of the screen and stops if a word is not there. `connect`, `install` and `journal` have not run yet. If the phone does not announce itself although wireless debugging is on, switch wireless debugging off and on again; the port is a new one every time.
+**State: ran against the phone on 30 November 2026 (build 24).** `status`, `first-check`, `rehearse`, `lines`, `shots`, `install` and `journal` did their work on the first run; `shots` found the menu and every tab by their words in Android's dump of the screen and stops if a word is not there. Only `connect` has not run yet. If the phone does not announce itself although wireless debugging is on, switch wireless debugging off and on again; the port is a new one every time.
 
 ## Things to know before measuring
 
