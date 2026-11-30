@@ -4,13 +4,15 @@
 
 ## Ergebnis vom 30. November 2026
 
-Build 24, Telefon über WLAN am Rechner, Hörgerät im Ohr, Display an und entsperrt. Gespielt wurde die Test-Erinnerung über `tools/device.sh rehearse <Stufe>`.
+Build 24, Telefon über WLAN am Rechner, Hörgerät im Ohr, Display zuerst an und entsperrt. Gespielt wurde die Test-Erinnerung über `tools/device.sh rehearse <Stufe>`.
 
 - **Die eigene Stufe wirkt.** Von Medienlautstärke 25 aus hat die App für die Ansage 10, 15 und 20 gestellt und danach jedes Mal 25 zurückgestellt (`announce_volume action=set`, `announce_volume_restore result=restored`, zwei Sekunden später `volume_state leftover=confirmed`).
 - **Auch nach oben.** Bei Medienlautstärke 12 und eigener Stufe 25 kam die Erinnerung mit 25; eine halbe Sekunde nach dem letzten Wort stand die Medienlautstärke wieder auf 12, bestätigt zwei Sekunden später.
 - **Der Ton ging ans Hörgerät** (`mRoute=aid`) und lief unter der Medienlautstärke (`governing=3`). Alle Ansagen wurden zu Ende gesprochen.
 - **Stufe 25 ist laut genug.** So hat es der Besitzer gehört. Eingestellt ist jetzt: Schalter „Eigene Lautstärke nur für Ansagen“ an, Stufe 25.
-- **Noch nicht geprüft:** dasselbe mit gesperrtem Telefon und dunklem Display, die Lautstärketasten während einer Ansage (Probe 4) und alles ab Probe 5. Ob jede Stufe hörbar lauter war als die davor, ist nicht festgehalten.
+- **Auch mit gesperrtem Telefon und dunklem Display.** Bei Medienlautstärke 15 und eigener Stufe 25: gestellt, gespielt, auf 15 zurück, bestätigt. Das Display blieb dabei aus.
+- **Während eines Telefonats spricht die App nicht.** Eine Test-Erinnerung mitten in einem Anruf wurde übersprungen (`calendar_test_skipped why=phone_call`).
+- **Noch nicht geprüft:** die Lautstärketasten während einer Ansage (Probe 4) und alles ab Probe 5. Ob jede Stufe hörbar lauter war als die davor, ist nicht festgehalten.
 
 Nebenbei: Der Bildschirm ist auf diesem Telefon etwa 523 dp breit (1080 × 2404 Pixel, Dichte 330) bei Schriftgröße 0,85. Alle vier Plätze und die vier Reiter von Debug stehen dort ohne abgeschnittenen Text.
 
