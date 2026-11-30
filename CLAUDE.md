@@ -275,12 +275,15 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - The app can be driven over adb (start a session, change scan settings and the settings of the
   announcements, write a marker, simulate a press, ask for the status, ask for a new plan of the
   calendar reminders, rehearse a reminder):
-  [`docs/adb-control.md`](docs/adb-control.md). Not tried on the phone yet.
+  [`docs/adb-control.md`](docs/adb-control.md). `STATUS`, `SET`, `MARK` and `REHEARSE` answered on
+  the phone on 30 November 2026 (build 24); the other commands are not tried there yet.
 - [`tools/device.sh`](tools/device.sh) does a sitting's routine in one line each: `connect`,
   `install`, `status`, `first-check`, `shots` (a picture of every place and Debug tab, with the
   display's size, density and font scale beside them), `rehearse <step>` (one reminder at that
   media step, with its journal lines), `lines <regex>`, `journal`. Fetched files go to
-  `.local/device/` and stay out of git. Written without a phone at hand: its first run is its test.
+  `.local/device/` and stay out of git. `status`, `first-check`, `rehearse`, `lines` and `shots` ran
+  on the phone on 30 November 2026; `connect`, `install` and `journal` have not run yet. Results of
+  that sitting: [`docs/measurements/lautstaerke.md`](docs/measurements/lautstaerke.md), "Ergebnis".
 - Useful system tags: `HeadsetService`, `HeadsetStateMachine`, `ActivityTaskManager`,
   `AS.AudioDeviceBroker`, `BtScan.ScanManager`. More commands: README, "Debugging toolkit".
 - An update restarts the app. Do not install while the owner is in the middle of a test, and not
@@ -962,7 +965,8 @@ media channel.
    -28.5, -5 and -18.5 dB under full level. What moved it were the hearing aid's own
    hands-free volume reports during a voice session. An ordinary app
    cannot set stream 11: that takes `MANAGE_ASSISTANT_AUDIO`, a permission of the assistant
-   role, and whether a sideloaded holder of the role is granted it is untested. On this
+   role. The journal of 30 November 2026 reads `manageAssistantAudio=granted` for this
+   sideloaded build; whether setting stream 11 then works is untested. On this
    phone the media volume has no effect on such an announcement. Not shown by any capture:
    that the phone's own, closed policy table puts this app's announcement under stream 11
    as the public source does. The journal now asks (`governing`, and `musicActive` in

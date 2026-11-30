@@ -137,7 +137,7 @@ Match the fields by name, not by position.
 
 Since Android 17, sound played as assistant speech has a volume of its own that an app cannot set and that the media volume does not move. So announcements are played as media by default (`channel=media`) and follow the phone's media volume for the hearing aid. `channel=assistant` plays them as the builds before did. The background, and what of it is untested: [`CLAUDE.md`](../CLAUDE.md), "How loud an announcement is", and [`docs/measurements/lautstaerke.md`](measurements/lautstaerke.md) (German, step by step).
 
-- `level=off`: announcements play at the phone's media volume as it is, and the app writes nothing. Over adb that volume can be set with Android's own command, for example `adb shell cmd media_session volume --stream 3 --set 18` (not tried on this phone); it acts on whatever is the media output at that moment.
+- `level=off`: announcements play at the phone's media volume as it is, and the app writes nothing. Over adb that volume can be set with Android's own command, for example `adb shell cmd audio set-volume 3 18` (works on this phone, 30 November 2026; `cmd media_session volume --stream 3 --set 18` answers but leaves the hearing aid's step where it was); it acts on whatever is the media output at that moment.
 - `level=18`: before each announcement the app sets step 18 of the media volume, and puts the phone's value back half a second after the last word (at once if the announcement was cut off; not at all, for the time being, if the hearing aid is gone or going: then it is put back when the aid is the output again). Only while the hearing aid alone is the media output, and not while the stream is muted, during a call, or while other media play. `lara.SET` only stores the step; nothing is written until an announcement plays.
 - A step beyond the phone's scale is rejected (`level must be off or a step from 1 to 25`).
 
@@ -222,7 +222,7 @@ lara -a lara.MARK --es text "'Reihe 2: echter Shelly, Sitzung schnell'"
 
 [`tools/device.sh`](../tools/device.sh) wraps the lines of this page for a sitting at the computer: `connect` (wireless debugging), `install`, `status`, `first-check`, `shots` (a picture of every place of the screen and of every tab of Debug), `rehearse <step>` (plays the reminder at that step of the media volume and prints what the journal says about it), `lines <regex>` and `journal` (fetches the journal files). What it fetches goes to `.local/device/`, which git ignores; it holds Bluetooth addresses, device names and possibly the title of an appointment in a picture.
 
-**State: written, not yet run against the phone.** Its first run is its test, the `shots` command above all: it finds the menu and the tabs by their words in Android's dump of the screen and stops if a word is not there.
+**State: ran against the phone on 30 November 2026 (build 24).** `status`, `first-check`, `rehearse`, `lines` and `shots` did their work on the first run; `shots` found the menu and every tab by their words in Android's dump of the screen and stops if a word is not there. `connect`, `install` and `journal` have not run yet. If the phone does not announce itself although wireless debugging is on, switch wireless debugging off and on again; the port is a new one every time.
 
 ## Things to know before measuring
 
