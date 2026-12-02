@@ -85,6 +85,8 @@ class AnsagenActions(
     val onHourly: (Boolean) -> Unit = {},
     val onAnnounceNow: () -> Unit = {},
     val onReminders: (Boolean) -> Unit = {},
+    /** The switch "Zusätzlich 1 Minute vorher". */
+    val onLastMinute: (Boolean) -> Unit = {},
     /** The button of the row "Kalender-Berechtigung fehlt". */
     val onAllowCalendar: () -> Unit = {},
     val onRehearse: () -> Unit = {},
@@ -162,6 +164,7 @@ fun AnsagenPlace(state: ScreenState, presses: Presses) {
                 app.calendarStore.setEnabled(on)
                 if (on && !app.calendar.hasPermission()) permission.launch(Manifest.permission.READ_CALENDAR)
             },
+            onLastMinute = { on -> app.calendarStore.setLastMinute(on) },
             onAllowCalendar = {
                 if (refused) {
                     context.startActivity(
@@ -188,7 +191,7 @@ fun AnsagenPlace(state: ScreenState, presses: Presses) {
             },
         )
     }
-    AnsagenContent(view, state.announce, calendars, answers, refused, zone, actions)
+    AnsagenContent(view, state.announce, calendars, answers, refused, zone, actions, lastMinute = state.lastMinuteOn)
 }
 
 /**
@@ -231,6 +234,7 @@ fun AnsagenContent(
     permissionRefused: Boolean,
     zone: ZoneId,
     actions: AnsagenActions,
+    lastMinute: Boolean = false,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val body = MaterialTheme.typography.bodyMedium
@@ -256,6 +260,9 @@ fun AnsagenContent(
         Group("Vor Terminen") {
             val reminders = view.reminders
             ToggleRow("Termine ansagen", view.remindersOn, actions.onReminders, detail = "10 Minuten vorher ins Hörgerät.")
+            if (view.remindersOn) {
+                ToggleRow("Zusätzlich 1 Minute vorher", lastMinute, actions.onLastMinute, detail = "Eine zweite Ansage kurz vor Beginn.")
+            }
             when {
                 reminders.next != null -> reminders.next?.let { SpeechRow(it.time, it.sentence, note = it.note) }
                 reminders.state == RemindersView.State.NO_PERMISSION -> TitleRow(

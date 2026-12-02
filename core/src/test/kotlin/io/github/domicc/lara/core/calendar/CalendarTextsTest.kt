@@ -102,7 +102,10 @@ class CalendarTextsTest {
         assertEquals(2, CalendarTexts.minutes(90_000))
         assertEquals(1, CalendarTexts.minutes(89_999))
         assertEquals(1, CalendarTexts.minutes(60_000))
-        assertEquals(0, CalendarTexts.minutes(59_999))
+        // the alarm for "one minute before" is always a few milliseconds late
+        assertEquals(1, CalendarTexts.minutes(59_999))
+        assertEquals(1, CalendarTexts.minutes(45_000))
+        assertEquals(0, CalendarTexts.minutes(44_999))
         assertEquals(0, CalendarTexts.minutes(0))
         assertEquals(0, CalendarTexts.minutes(-5_000))
     }
@@ -113,6 +116,16 @@ class CalendarTextsTest {
         assertEquals("In 3 Minuten: Zahnarzt und Bank", CalendarTexts.reminder(180_000, listOf("Zahnarzt", "Bank")))
         assertEquals("In einer Minute: Zahnarzt", CalendarTexts.reminder(60_000, listOf("Zahnarzt")))
         assertEquals("Jetzt: Zahnarzt", CalendarTexts.reminder(20_000, listOf("Zahnarzt")))
+    }
+
+    @Test
+    fun `a reminder for an appointment that has begun says since when`() {
+        assertEquals("Jetzt: Zahnarzt", CalendarTexts.reminder(0, listOf("Zahnarzt")))
+        assertEquals("Jetzt: Zahnarzt", CalendarTexts.reminder(-59_000, listOf("Zahnarzt")))
+        assertEquals("Seit einer Minute: Zahnarzt", CalendarTexts.reminder(-60_000, listOf("Zahnarzt")))
+        assertEquals("Seit einer Minute: Zahnarzt", CalendarTexts.reminder(-119_000, listOf("Zahnarzt")))
+        assertEquals("Seit 5 Minuten: Zahnarzt und Bank", CalendarTexts.reminder(-320_000, listOf("Zahnarzt", "Bank")))
+        assertEquals("Seit 59 Minuten: Zahnarzt", CalendarTexts.reminder(-3_599_000, listOf("Zahnarzt")))
     }
 
     @Test

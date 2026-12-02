@@ -17,6 +17,8 @@ import java.time.temporal.ChronoUnit
  * @param planned false only from the start of the process to its first plan
  * @param readable false if the calendar storage could not be read at the last plan
  * @param next the next reminder that plan had ahead of it
+ * @param nextAtMs when [next] will be said, if the plan knows: ten minutes before its begin,
+ * or one minute before it for the second reminder of an appointment; null if it waits
  */
 class CalendarFacts(
     val enabled: Boolean,
@@ -24,6 +26,7 @@ class CalendarFacts(
     val planned: Boolean,
     val readable: Boolean,
     val next: Reminder?,
+    val nextAtMs: Long? = null,
 )
 
 /**
@@ -92,7 +95,7 @@ object NextAnnouncement {
         val reminder = calendar.next?.takeIf { state == CalendarState.ON && it.beginMs > nowMs }?.let { next ->
             // a reminder that is due and still waits (a session, a phone call) is spoken as
             // soon as it may be, with the minutes that are left then
-            val at = maxOf(next.beginMs - ReminderPlanner.LEAD_MS, nowMs)
+            val at = maxOf(calendar.nextAtMs ?: (next.beginMs - ReminderPlanner.LEAD_MS), nowMs)
             Coming(Kind.REMINDER, at, CalendarTexts.reminder(next.beginMs - at, next.titles), next.beginMs)
         }
         val hour = if (hourly) fullHourAfter(nowMs, zone).let { Coming(Kind.HOUR, it, timeSentence(it, zone)) } else null

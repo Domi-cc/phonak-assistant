@@ -76,23 +76,35 @@ object CalendarTexts {
 
     /**
      * The minutes a reminder names: what is really left, rounded to the nearest minute, and
-     * none at all under one minute. By the time the chime and the first words are through,
-     * "in einer Minute" would be wrong then.
+     * none at all under three quarters of a minute. By the time the chime and the first words
+     * are through, "in einer Minute" would be wrong then. The reminder one minute before the
+     * begin comes a few milliseconds after its time and has to say "in einer Minute".
      */
     fun minutes(remainingMs: Long): Int =
-        if (remainingMs < MINUTE_MS) 0 else ((remainingMs + MINUTE_MS / 2) / MINUTE_MS).toInt()
+        if (remainingMs < NOW_BELOW_MS) 0 else maxOf(1, ((remainingMs + MINUTE_MS / 2) / MINUTE_MS).toInt())
 
     /**
      * The reminder: "In 10 Minuten: Zahnarzt", "In einer Minute: Zahnarzt", "Jetzt: Zahnarzt".
+     * For an appointment that has begun, which happens when its reminder had to wait for the
+     * end of a phone call: "Seit einer Minute: Zahnarzt", "Seit 5 Minuten: Zahnarzt", with the
+     * full minutes that have passed.
      *
-     * @param remainingMs from the moment of speaking to the begin of the appointment
+     * @param remainingMs from the moment of speaking to the begin of the appointment;
+     * negative once it has begun
      * @param titles cleaned, see [titles]
      */
     fun reminder(remainingMs: Long, titles: List<String>): String {
-        val lead = when (val minutes = minutes(remainingMs)) {
-            0 -> "Jetzt"
-            1 -> "In einer Minute"
-            else -> "In $minutes Minuten"
+        val lead = if (remainingMs <= -MINUTE_MS) {
+            when (val since = (-remainingMs / MINUTE_MS).toInt()) {
+                1 -> "Seit einer Minute"
+                else -> "Seit $since Minuten"
+            }
+        } else {
+            when (val minutes = minutes(remainingMs)) {
+                0 -> "Jetzt"
+                1 -> "In einer Minute"
+                else -> "In $minutes Minuten"
+            }
         }
         return "$lead: ${join(titles)}"
     }
@@ -143,4 +155,5 @@ object CalendarTexts {
         }
 
     private const val MINUTE_MS = 60_000L
+    private const val NOW_BELOW_MS = 45_000L
 }

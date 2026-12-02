@@ -63,6 +63,7 @@ class CalendarStatus(
     val selected: Int = 0,
     val events: Int = 0,
     val next: Reminder? = null,
+    val nextAtMs: Long? = null,
     val wakeAtMs: Long? = null,
     val wakeKind: WakeKind? = null,
 )
@@ -89,8 +90,10 @@ class CalendarStatus(
  * announcement over the media channel would get in its way; during a phone call it would
  * talk into the call or go nowhere. A due reminder then waits: the alarm is set
  * [ReminderPlanner.BUSY_RETRY_MS] ahead, again and again, until the session or the call is
- * over or the appointment has begun. The announcer is told the same rule ([holdBack]), so a
- * session that starts while a reminder is spoken cuts it off.
+ * over. If the appointment has begun by then the reminder is still said, once ("Seit 5
+ * Minuten: Zahnarzt"); only [ReminderPlanner.LATE_MS] after the begin it is given up. The
+ * announcer is told the same rule ([holdBack]), so a session that starts while a reminder is
+ * spoken cuts it off.
  *
  * A plan that cannot read the calendar does not lose the alarm of the plan before it: it
  * sets the alarm again, for that time or for a new try to read before it
@@ -177,6 +180,7 @@ class CalendarReminders(
     fun start() {
         scope.launch { store.enabled.drop(1).collect { requestPlan(if (it) "switched_on" else "switched_off") } }
         scope.launch { store.choice.drop(1).collect { requestPlan("selection") } }
+        scope.launch { store.lastMinute.drop(1).collect { requestPlan(if (it) "last_minute_on" else "last_minute_off") } }
         requestPlan("process_start")
     }
 
@@ -377,9 +381,11 @@ class CalendarReminders(
         val plan = ReminderPlanner.plan(
             now, instances, selected, store.handled(),
             busy = hold != null, waiting = waiting, expected = expected,
+            lastMinute = store.lastMinute.value, handledLastMinute = store.handledLastMinute(),
         )
         // Remembered first: whatever happens from here on, none of it happens a second time.
         store.markHandled(plan.settled, now)
+        store.markHandledLastMinute(plan.settledLastMinute, now)
         if (plan.gaveUp.isNotEmpty()) journal.log("calendar_gave_up", mapOf("why" to waitingFor) + about(plan.gaveUp, now))
         // Began without a reminder although the app had them ahead of it, or, at the first
         // plan of a process, may have had: this plan came too late for them.
@@ -409,6 +415,7 @@ class CalendarReminders(
                 "unselected" to plan.leftOut.unselected,
                 "due" to plan.due.sumOf { it.keys.size },
                 "held" to plan.held,
+                "lastMinute" to store.lastMinute.value,
                 "missed" to plan.missed.size,
                 "remembered" to store.handled().size,
                 "wakeAt" to clock(plan.wakeAtMs),
@@ -424,6 +431,7 @@ class CalendarReminders(
             events = plan.eligible,
             // what waits for the end of a session is the next thing that will be said
             next = if (plan.held) plan.due.first() else plan.upcoming,
+            nextAtMs = if (plan.held) null else plan.upcomingAtMs,
             wakeAtMs = plan.wakeAtMs,
             wakeKind = plan.wakeKind,
         )
@@ -438,8 +446,8 @@ class CalendarReminders(
      */
     private fun failed(reason: String, now: Long, calendars: List<PhoneCalendar>?) {
         failures++
-        // What waited and has begun in the meantime gets its line here too, not hours later.
-        val gaveUp = ReminderPlanner.begun(waiting, store.handled(), now)
+        // What waited until it is too late to say gets its line here too, not hours later.
+        val gaveUp = ReminderPlanner.expired(waiting, store.handled(), now)
         if (gaveUp.isNotEmpty()) {
             store.markHandled(gaveUp, now)
             journal.log("calendar_gave_up", mapOf("why" to waitingFor) + about(gaveUp, now))
@@ -481,6 +489,8 @@ class CalendarReminders(
                 "eventIds" to reminder.keys.map { it.eventId },
                 "minutes" to CalendarTexts.minutes(remainingMs),
                 "beginsInMs" to remainingMs,
+                // waited for the end of a session or a call until after the begin
+                "begun" to (remainingMs <= 0),
                 "titles" to reminder.titles.size,
                 "titleLength" to reminder.titles.sumOf { it.length },
             ),

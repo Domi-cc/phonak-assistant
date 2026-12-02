@@ -45,13 +45,18 @@ data class LeftOut(val allDay: Int, val cancelled: Int, val declined: Int, val u
  * @param due the reminders that are due, the earliest begin first
  * @param held true if [due] must not be spoken yet because a session with the hearing aid or
  * a phone call runs; they stay due and are not to be remembered as announced
- * @param gaveUp the occurrences that waited for the end of a session or a call and have begun
- * in the meantime: nothing is said about them any more
+ * @param gaveUp the occurrences that waited for the end of a session or a call and are not
+ * worth saying any more: the appointment began more than [ReminderPlanner.LATE_MS] ago, or it
+ * has begun and the calendar no longer lists it as one to announce
  * @param missed the occurrences that began without the app having got to them: the alarm
  * came too late, the phone was off, the calendar could not be read. For the journal.
  * @param ahead every occurrence that is still to be announced after this plan: what is held
  * back and what is not due yet. The next plan has to be told about them.
  * @param upcoming the first reminder that is not due yet, for the screen
+ * @param upcomingAtMs when [upcoming] falls due: ten minutes before its begin, or one minute
+ * before it for an appointment whose first reminder has been said
+ * @param inLastMinute of [due], the occurrences that begin within [ReminderPlanner.LAST_MINUTE_MS]
+ * or have begun: what is said about them now is also their reminder one minute before
  * @param eligible how many appointments in the window could be announced at all, whether or
  * not they have been: not begun, not all-day, not cancelled, not declined, calendar selected
  * @param leftOut how many appointments of the window those rules leave out
@@ -66,6 +71,8 @@ data class ReminderPlan(
     val missed: List<InstanceKey>,
     val ahead: Set<InstanceKey>,
     val upcoming: Reminder?,
+    val upcomingAtMs: Long?,
+    val inLastMinute: List<InstanceKey>,
     val eligible: Int,
     val leftOut: LeftOut,
     val wakeAtMs: Long,
@@ -84,6 +91,12 @@ data class ReminderPlan(
      * What is held back is not among them.
      */
     val settled: List<InstanceKey> get() = toAnnounce.flatMap { it.keys } + gaveUp + missed
+
+    /**
+     * Every occurrence this plan is done with for good, the reminder one minute before the
+     * begin included. To be remembered like [settled], in a list of its own.
+     */
+    val settledLastMinute: List<InstanceKey> get() = (if (held) emptyList() else inLastMinute) + gaveUp + missed
 }
 
 /**
@@ -93,13 +106,18 @@ data class ReminderPlan(
  * - An appointment is announced from [LEAD_MS] before its begin until it begins. Whenever the
  *   app gets to it in that time (the alarm on time, the alarm late, the feature switched on
  *   five minutes before), the announcement names the minutes that are really left. Once the
- *   appointment has begun, nothing is said any more.
+ *   appointment has begun, nothing is said any more, with the one exception below.
  * - Never announced: all-day appointments, cancelled ones, ones the owner declined, and
  *   those of a calendar that is not selected.
- * - Each occurrence is announced once ([InstanceKey]).
+ * - Each occurrence is announced once ([InstanceKey]), or twice with the switch "Zusätzlich
+ *   1 Minute vorher": then it is said again [LAST_MINUTE_MS] before its begin. The two are
+ *   remembered apart. A reminder that comes inside the last minute anyway counts for both.
  * - Appointments with the same begin are one announcement.
- * - While a session or a phone call runs, what is due waits; what still waits when its
- *   appointment begins is given up.
+ * - While a session or a phone call runs, what is due waits. It waits on when its appointment
+ *   begins and is said once when the session or the call is over ("Seit 5 Minuten: Zahnarzt"),
+ *   so that a call does not make the owner forget the appointment: his wish of 2 December
+ *   2026. It is given up [LATE_MS] after the begin, or at the begin if the calendar no longer
+ *   lists it as an appointment to announce.
  *
  * Times are wall-clock milliseconds.
  */
@@ -107,6 +125,9 @@ object ReminderPlanner {
 
     /** How long before its begin an appointment is announced. */
     const val LEAD_MS = 10 * 60_000L
+
+    /** How long before its begin an appointment is announced a second time, if the owner wants that. */
+    const val LAST_MINUTE_MS = 60_000L
 
     /** How far ahead the app plans: reminders that fall due within the next day. */
     const val WINDOW_MS = 24 * 3_600_000L
@@ -131,6 +152,13 @@ object ReminderPlanner {
      */
     const val MISSED_MS = 3_600_000L
 
+    /**
+     * How long after its begin an appointment is still announced if its reminder had to wait
+     * for the end of a session or a call. As long as [MISSED_MS], which is how far back the
+     * calendar is read.
+     */
+    const val LATE_MS = MISSED_MS
+
     /** After a read of the calendar that failed, the first new try comes this soon. */
     const val READ_RETRY_MS = 60_000L
 
@@ -147,6 +175,9 @@ object ReminderPlanner {
      * that is entered after its begin, or whose calendar is ticked only then, was never the
      * app's to announce. Null if this process has not planned before: nobody knows then what
      * it would have seen, and everything that began within [MISSED_MS] counts.
+     * @param lastMinute the switch "Zusätzlich 1 Minute vorher"
+     * @param handledLastMinute the occurrences whose reminder one minute before the begin is
+     * done with ([ReminderPlan.settledLastMinute])
      */
     fun plan(
         nowMs: Long,
@@ -156,27 +187,53 @@ object ReminderPlanner {
         busy: Boolean = false,
         waiting: Set<InstanceKey> = emptySet(),
         expected: Set<InstanceKey>? = null,
+        lastMinute: Boolean = false,
+        handledLastMinute: Set<InstanceKey> = emptySet(),
     ): ReminderPlan {
+        // the two reminders of an occurrence: which of them is still to be said
+        fun first(key: InstanceKey) = key !in handled
+        fun second(key: InstanceKey) = lastMinute && key !in handledLastMinute
+        fun open(key: InstanceKey) = first(key) || second(key)
         val inWindow = instances.filter { it.beginMs > nowMs && it.beginMs <= nowMs + WINDOW_MS + LEAD_MS }
         val eligible = inWindow.filter { announced(it, selectedCalendars) }.sortedBy { it.beginMs }
-        val (dueNow, later) = eligible.filter { it.key !in handled }.partition { it.beginMs - LEAD_MS <= nowMs }
+        val notBegun = eligible.filter {
+            (first(it.key) && it.beginMs - LEAD_MS <= nowMs) || (second(it.key) && it.beginMs - LAST_MINUTE_MS <= nowMs)
+        }
+        // when each appointment has its next reminder that is not due yet
+        val laterAt = eligible.mapNotNull { instance ->
+            listOfNotNull(
+                (instance.beginMs - LEAD_MS).takeIf { first(instance.key) && it > nowMs },
+                (instance.beginMs - LAST_MINUTE_MS).takeIf { second(instance.key) && it > nowMs },
+            ).minOrNull()?.let { it to instance }
+        }.sortedBy { it.first }
+        val later = laterAt.map { it.second }
+        // What waited for the end of a session or a call and has begun in the meantime is
+        // still due, as long as the calendar lists it as an appointment to announce.
+        val overdue = waiting.filterTo(mutableSetOf()) { it.beginMs <= nowMs && open(it) }
+        val late = instances
+            .filter { it.key in overdue && it.beginMs > nowMs - LATE_MS && announced(it, selectedCalendars) }
+            .distinctBy { it.key }
+        val dueNow = late + notBegun
         val due = reminders(dueNow)
-        val upcoming = reminders(later).firstOrNull()
+        val upcomingAtMs = laterAt.firstOrNull()?.first
+        val upcoming = reminders(laterAt.filter { it.first == upcomingAtMs }.map { it.second }).firstOrNull()
         val held = busy && due.isNotEmpty()
+        val inLastMinute = dueNow.filter { it.beginMs - LAST_MINUTE_MS <= nowMs }.map { it.key }
 
-        val gaveUp = begun(waiting, handled, nowMs)
+        val stillDue = late.mapTo(mutableSetOf()) { it.key }
+        val gaveUp = overdue.filter { it !in stillDue }.sortedBy { it.beginMs }
         val missed = instances
             .filter { it.beginMs <= nowMs && it.beginMs > nowMs - MISSED_MS && announced(it, selectedCalendars) }
             .map { it.key }
-            .filter { it !in handled && it !in gaveUp && (expected == null || it in expected) }
+            .filter { it !in handled && it !in overdue && (expected == null || it in expected) }
             .distinct()
             .sortedBy { it.beginMs }
         val ahead = (later + if (held) dueNow else emptyList()).mapTo(mutableSetOf()) { it.key }
 
         var wakeAtMs = nowMs + LOOK_AGAIN_MS
         var wakeKind = WakeKind.LOOK_AGAIN
-        if (upcoming != null && upcoming.beginMs - LEAD_MS <= wakeAtMs) {
-            wakeAtMs = upcoming.beginMs - LEAD_MS
+        if (upcomingAtMs != null && upcomingAtMs <= wakeAtMs) {
+            wakeAtMs = upcomingAtMs
             wakeKind = WakeKind.REMINDER
         }
         if (held && nowMs + BUSY_RETRY_MS < wakeAtMs) {
@@ -191,16 +248,18 @@ object ReminderPlanner {
             declined = inWindow.count { it.declined },
             unselected = inWindow.count { it.calendarId !in selectedCalendars },
         )
-        return ReminderPlan(due, held, gaveUp, missed, ahead, upcoming, eligible.size, leftOut, wakeAtMs, wakeKind, wakeExact)
+        return ReminderPlan(
+            due, held, gaveUp, missed, ahead, upcoming, upcomingAtMs, inLastMinute, eligible.size, leftOut, wakeAtMs, wakeKind, wakeExact,
+        )
     }
 
     /**
-     * Of the occurrences that [waiting] for the end of a session or a call, those whose
-     * appointment has begun: they are given up. Whether the calendar still lists them does
-     * not matter; they waited, and nothing was said.
+     * Of the occurrences that [waiting] for the end of a session or a call, those that are
+     * given up whatever the calendar says: their appointment began [LATE_MS] ago or more. For
+     * the moments in which the calendar cannot be read; [plan] finds them itself.
      */
-    fun begun(waiting: Set<InstanceKey>, handled: Set<InstanceKey>, nowMs: Long): List<InstanceKey> =
-        waiting.filter { it.beginMs <= nowMs && it !in handled }.sortedBy { it.beginMs }
+    fun expired(waiting: Set<InstanceKey>, handled: Set<InstanceKey>, nowMs: Long): List<InstanceKey> =
+        waiting.filter { it.beginMs <= nowMs - LATE_MS && it !in handled }.sortedBy { it.beginMs }
 
     /**
      * When to read the calendar again after a read that failed: after [READ_RETRY_MS], and

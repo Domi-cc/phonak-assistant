@@ -18,10 +18,19 @@ import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import io.github.domicc.lara.audio.HeadsetLink
+import io.github.domicc.lara.audio.SessionService
 import io.github.domicc.lara.audio.Tones
+import io.github.domicc.lara.core.announce.AnnounceChannel
 import io.github.domicc.lara.core.announce.AnnounceTexts
+import io.github.domicc.lara.core.announce.DirectRouteRules
 import io.github.domicc.lara.core.announce.SpeechEngineRules
+import io.github.domicc.lara.core.audio.PcmAudio
+import io.github.domicc.lara.core.audio.Silence
+import io.github.domicc.lara.core.audio.Wav
+import io.github.domicc.lara.core.audio.WavResult
+import io.github.domicc.lara.input.InputRouter
 import io.github.domicc.lara.journal.Journal
+import io.github.domicc.lara.speech.SpeechEngine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +43,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.io.IOException
 import java.util.Locale
 
 /** Whether [outputs] is the media channel of the hearing aid with [address] and nothing besides. */
@@ -176,7 +187,9 @@ class Announcer(
         // Where would Android play this right now?
         val outputs = outputs(attributes)
         if (!onlyTheAid(outputs, aid.address)) {
-            return skipped("output_is_not_the_hearing_aid", mapOf("outputTypes" to outputs.map { it.type }, "channel" to channel.word))
+            // Media would go elsewhere: the car, another headset, the phone's speaker. The
+            // hearing aid may be reachable all the same, on a way of its own.
+            return speakDirect(text, reason, logText, stopIf, aid.address, outputs, attributes, channel, leadInMs, startedAt)
         }
         val output = outputs.first()
 
@@ -297,6 +310,195 @@ class Announcer(
         playing = null
         lastEnded = Ended(reason, SystemClock.elapsedRealtime())
     }
+
+    /**
+     * The direct way: Android would send media somewhere else than to the hearing aid, so the
+     * app plays chime and speech itself and ties both to the hearing aid's media channel.
+     * What it may and may not do is in [DirectRouteRules]; the reasons are there too.
+     *
+     * - The speech is made into sound data first. What the engine plays itself cannot be
+     *   tied to an output.
+     * - Each of the two sounds begins with silence. In it the app asks Android where the
+     *   sound really goes ([AudioTrack.getRoutedDevice]) and stops before anything audible
+     *   if the answer is not the hearing aid, or if there is none in time.
+     * - The loudness is left alone. The media volume the app could set here is the one of
+     *   the output media go to, the car's for example; so the announcement is as loud as the
+     *   hearing aid's own media volume stood last.
+     * - Not into a phone call and not into a session: asked before the first sound and at
+     *   every look until the last.
+     *
+     * Whether Android Auto lets a tied sound pass to the hearing aid has not been tried in a
+     * car yet. `announce_route` in the journal says what Android answered.
+     *
+     * @param elsewhere where Android would send the announcement by itself, for the journal
+     * @param startedAt when this announcement's turn began, on the elapsed-realtime clock
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun speakDirect(
+        text: String,
+        reason: String,
+        logText: Boolean,
+        stopIf: (() -> String?)?,
+        aidAddress: String,
+        elsewhere: List<AudioDeviceInfo>,
+        attributes: AudioAttributes,
+        channel: AnnounceChannel,
+        leadInMs: Int,
+        startedAt: Long,
+    ) {
+        val about = mapOf("outputTypes" to elsewhere.map { it.type }, "channel" to channel.word)
+        fun skipped(why: String, more: Map<String, Any?> = emptyMap()) {
+            journal.log("announce_skipped", mapOf("reason" to reason, "why" to why) + about + more)
+            volume.notPlayed(reason, why)
+        }
+        fun aidOutput(): AudioDeviceInfo? = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { isAid(it, aidAddress) }
+        fun refuse(output: AudioDeviceInfo?): String? =
+            DirectRouteRules.refuse(InputRouter.isCall(audio.mode), SessionService.busy, output != null)
+
+        // The word the screen knows stays; `direct` says why the direct way was not taken either.
+        refuse(aidOutput())?.let { return skipped("output_is_not_the_hearing_aid", mapOf("direct" to it)) }
+        val made = synthesize(text)
+        val speech = made.audio ?: return skipped("no_speech_engine", mapOf("direct" to made.problem))
+        // Making the speech can take seconds: a call may have begun, the hearing aid may be gone.
+        stopIf?.invoke()?.let { return skipped(it) }
+        val output = aidOutput()
+        if (output == null || refuse(output) != null) return skipped("output_is_not_the_hearing_aid", mapOf("direct" to refuse(output)))
+
+        val quietMs = DirectRouteRules.quiet(leadInMs)
+        var focus: AudioFocusRequest? = null
+        var sounding = false
+        try {
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(attributes)
+                .build()
+            val focusGranted = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            journal.log(
+                "announce_start",
+                mapOf(
+                    "reason" to reason,
+                    if (logText) "text" to text else "textLength" to text.length,
+                    "focusGranted" to focusGranted,
+                    "musicActive" to audio.isMusicActive,
+                    "leadInMs" to quietMs,
+                    "chimeAmplitude" to CHIME_AMPLITUDE,
+                    "path" to "direct",
+                    "speechMs" to speech.durationMs,
+                    "speechRate" to speech.sampleRate,
+                ) + about,
+            )
+            playing = reason
+            sounding = true
+            val chime = PcmAudio(Tones.silence(quietMs) + Tones.tone(659.0, 160, volume = CHIME_AMPLITUDE) + Tones.silence(120), Tones.SAMPLE_RATE)
+            var ending = playTied(chime, quietMs, output, aidAddress, attributes, reason, stopIf)
+            if (ending == "ok") {
+                journal.log("announce_speaking", mapOf("reason" to reason, "ms" to SystemClock.elapsedRealtime() - startedAt))
+                val lead = ShortArray(speech.sampleRate * SPEECH_QUIET_MS / 1000 * speech.channels)
+                ending = playTied(PcmAudio(lead + speech.samples, speech.sampleRate, speech.channels), SPEECH_QUIET_MS, output, aidAddress, attributes, reason, stopIf)
+            }
+            journal.log("announce_end", mapOf("reason" to reason, "result" to ending, "ms" to SystemClock.elapsedRealtime() - startedAt, "path" to "direct"))
+        } finally {
+            if (sounding) ended(reason)
+            focus?.let { audio.abandonAudioFocusRequest(it) }
+        }
+    }
+
+    /**
+     * Plays [sound] tied to [output] and returns how it ended: "ok" when it is through,
+     * otherwise the reason it was stopped. Looks every [TIED_LOOK_MS] at where Android really
+     * sends it and at everything else that may end it ([DirectRouteRules.stop]).
+     *
+     * @param quietMs how much silence [sound] begins with: the time to stop in unheard
+     */
+    private suspend fun playTied(
+        sound: PcmAudio,
+        quietMs: Int,
+        output: AudioDeviceInfo,
+        aidAddress: String,
+        attributes: AudioAttributes,
+        reason: String,
+        stopIf: (() -> String?)?,
+    ): String {
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(attributes)
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sound.sampleRate)
+                    .setChannelMask(if (sound.channels == 2) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            )
+            .setBufferSizeInBytes(sound.samples.size * 2)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+        try {
+            if (!track.setPreferredDevice(output)) return "direct_route_refused"
+            track.write(sound.samples, 0, sound.samples.size)
+            track.play()
+            val playedSince = SystemClock.elapsedRealtime()
+            val lengthMs = sound.durationMs + TIED_TAIL_MS
+            var confirmed = false
+            while (true) {
+                val elapsed = SystemClock.elapsedRealtime() - playedSince
+                if (elapsed >= lengthMs) return "ok"
+                stopIf?.invoke()?.let { return it }
+                if (InputRouter.isCall(audio.mode)) return "phone_call"
+                if (SessionService.busy) return "session_busy"
+                val routed = track.routedDevice
+                val toAid = routed?.let { isAid(it, aidAddress) }
+                DirectRouteRules.stop(toAid, confirmed, elapsed, quietMs)?.let { why ->
+                    journal.log("announce_route", mapOf("reason" to reason, "result" to why, "routedType" to routed?.type, "ms" to elapsed))
+                    return why
+                }
+                if (toAid == true && !confirmed) {
+                    confirmed = true
+                    journal.log("announce_route", mapOf("reason" to reason, "result" to "hearing_aid", "routedType" to routed?.type, "ms" to elapsed))
+                }
+                delay(TIED_LOOK_MS)
+            }
+        } finally {
+            runCatching { track.stop() }
+            track.release()
+        }
+    }
+
+    /** The speech for the direct way, or why there is none. */
+    private class Speech(val audio: PcmAudio?, val problem: String?)
+
+    /**
+     * Has the phone's speech engine say [text] into a file and reads it back as sound data,
+     * without the silence around it. The file is in the app's own cache and is deleted
+     * before this returns: it may hold the title of an appointment.
+     */
+    private suspend fun synthesize(text: String): Speech {
+        val opened = SpeechEngine.open(context)
+        val engine = opened.engine ?: return Speech(null, opened.problem)
+        val wav = File(context.cacheDir, "announce.wav")
+        return try {
+            val problem = engine.synthesize(text, "announce", wav)
+            if (problem != null) {
+                Speech(null, problem)
+            } else {
+                withContext(Dispatchers.IO) {
+                    when (val read = Wav.read(wav.readBytes())) {
+                        is WavResult.Rejected -> Speech(null, "wav_" + read.reason)
+                        is WavResult.Audio -> {
+                            val audio = read.audio
+                            val trimmed = if (audio.channels == 1) PcmAudio(Silence.trim(audio.samples, audio.sampleRate), audio.sampleRate) else audio
+                            if (trimmed.samples.isEmpty()) Speech(null, "silent") else Speech(trimmed, null)
+                        }
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            Speech(null, "wav_unreadable")
+        } finally {
+            engine.close()
+            wav.delete()
+        }
+    }
+
+    private fun isAid(device: AudioDeviceInfo, address: String): Boolean =
+        device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && device.address.equals(address, ignoreCase = true)
 
     /**
      * Plays [ms] of pure silence into the hearing aid over the media channel: a test for the
@@ -578,5 +780,14 @@ class Announcer(
 
         /** How often the guard asks where the sound goes while an announcement plays. */
         const val WATCH_MS = 200L
+
+        /** The same on the direct way, where the answer decides whether anything is heard at all. */
+        const val TIED_LOOK_MS = 40L
+
+        /** The silence in front of the speech on the direct way: its own time to ask in. */
+        const val SPEECH_QUIET_MS = 300
+
+        /** How long after the last sample a tied sound is given to play out. */
+        const val TIED_TAIL_MS = 50L
     }
 }

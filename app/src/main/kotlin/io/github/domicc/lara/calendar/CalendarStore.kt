@@ -27,16 +27,31 @@ class CalendarStore(context: Context, private val journal: Journal) {
     private val prefs = context.getSharedPreferences("calendar", Context.MODE_PRIVATE)
     private val enabledState = MutableStateFlow(prefs.getBoolean(KEY_ENABLED, false))
     private val choiceState = MutableStateFlow(CalendarChoice(ids(KEY_ON), ids(KEY_OFF)))
+    private val lastMinuteState = MutableStateFlow(prefs.getBoolean(KEY_LAST_MINUTE, false))
 
     /** The announced occurrences; the copy in memory is the one that is read. Guarded by this. */
     private var handledKeys: Set<InstanceKey> =
         prefs.getStringSet(KEY_HANDLED, null).orEmpty().mapNotNull(InstanceKey::decode).toSet()
+
+    private var handledLastMinuteKeys: Set<InstanceKey> =
+        prefs.getStringSet(KEY_HANDLED_LAST_MINUTE, null).orEmpty().mapNotNull(InstanceKey::decode).toSet()
 
     /** "Termine ansagen". */
     val enabled: StateFlow<Boolean> = enabledState.asStateFlow()
 
     /** What the owner chose by hand; calendars he never touched follow the calendar app. */
     val choice: StateFlow<CalendarChoice> = choiceState.asStateFlow()
+
+    /** "Zusätzlich 1 Minute vorher": a second reminder one minute before the begin. Off by default. */
+    val lastMinute: StateFlow<Boolean> = lastMinuteState.asStateFlow()
+
+    @Synchronized
+    fun setLastMinute(on: Boolean) {
+        if (on == lastMinuteState.value) return
+        prefs.edit { putBoolean(KEY_LAST_MINUTE, on) }
+        journal.log("calendar_last_minute", mapOf("on" to on))
+        lastMinuteState.value = on
+    }
 
     @Synchronized
     fun setEnabled(on: Boolean) {
@@ -111,6 +126,20 @@ class CalendarStore(context: Context, private val journal: Journal) {
         handledKeys = kept
     }
 
+    /** The occurrences whose reminder one minute before the begin is done with. */
+    @Synchronized
+    fun handledLastMinute(): Set<InstanceKey> = handledLastMinuteKeys
+
+    /** Like [markHandled], for the reminder one minute before the begin. */
+    @Synchronized
+    fun markHandledLastMinute(keys: Collection<InstanceKey>, nowMs: Long) {
+        val kept = ReminderPlanner.prune(handledLastMinuteKeys + keys, nowMs)
+        if (kept == handledLastMinuteKeys) return
+        val written = prefs.edit().putStringSet(KEY_HANDLED_LAST_MINUTE, kept.map(InstanceKey::encode).toSet()).commit()
+        if (!written) journal.log("calendar_store_error", mapOf("what" to "handled_last_minute", "keys" to kept.size))
+        handledLastMinuteKeys = kept
+    }
+
     private fun ids(key: String): Set<Long> = prefs.getStringSet(key, null).orEmpty().mapNotNull(String::toLongOrNull).toSet()
 
     private companion object {
@@ -118,5 +147,7 @@ class CalendarStore(context: Context, private val journal: Journal) {
         const val KEY_ON = "calendars_on"
         const val KEY_OFF = "calendars_off"
         const val KEY_HANDLED = "handled"
+        const val KEY_LAST_MINUTE = "last_minute"
+        const val KEY_HANDLED_LAST_MINUTE = "handled_last_minute"
     }
 }

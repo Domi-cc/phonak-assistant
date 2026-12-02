@@ -91,6 +91,10 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
     var remindersOn: Boolean by mutableStateOf(app.calendarStore.enabled.value)
         private set
 
+    /** The switch "Zusätzlich 1 Minute vorher". */
+    var lastMinuteOn: Boolean by mutableStateOf(app.calendarStore.lastMinute.value)
+        private set
+
     /** Which calendars the owner ticked or unticked by hand. */
     var calendarChoice: CalendarChoice by mutableStateOf(app.calendarStore.choice.value)
         private set
@@ -206,6 +210,7 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
             // read with the checklist, so that the count is there as soon as it changes
             watch(app.prompts.status) { setupFacts = SetupStatus.read(context) }
             watch(app.calendarStore.enabled) { remindersOn = it }
+            watch(app.calendarStore.lastMinute) { lastMinuteOn = it }
             watch(app.calendarStore.choice) { calendarChoice = it }
             watch(app.tapStore.program) { tap = it }
             watch(app.shellyStore.wakes) { wakes = it }
@@ -230,7 +235,7 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
             sessionBusy = SessionService.busy,
             sessionIdleMs = RemoteProgram.IDLE_LIMIT_MS,
             hourly = HourlyAnnouncement.isEnabled(context),
-            calendar = CalendarFacts(plan.enabled, plan.permission, plan.planned, plan.readable, plan.next),
+            calendar = CalendarFacts(plan.enabled, plan.permission, plan.planned, plan.readable, plan.next, plan.nextAtMs),
             journal = app.journal.recent.value,
         )
     }

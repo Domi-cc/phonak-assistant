@@ -246,6 +246,21 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   Tried that way with build 32 the same day: `status=lost`, a new engine 0.8 s later, and the
   reminder was spoken to its end. Build 29 on the same phone answered `engine_refused` just before.
 
+- **In the car media go to Android Auto, and the hearing aid is still there.** On 1 and 2
+  December 2026 every announcement on the road was skipped (`output_is_not_the_hearing_aid`,
+  `outputTypes=[25]`, the remote submix Android Auto listens on) while the hearing aid was
+  connected. The owner: the announcement could still have gone to the hearing aid; it only
+  must never come out of the car. Since build 34 the announcer takes a **direct way** when media
+  would go elsewhere (`Announcer.speakDirect`, rules in `core/announce/DirectRouteRules`): the
+  speech is made into sound data first, chime and speech are played by the app's own tracks
+  tied to the hearing aid's media channel, each begins with silence, and in that silence the app
+  asks Android where the sound really goes (`announce_route`) and stops unheard if it is not
+  the hearing aid. Not into a call, not into a session. The loudness is not set on this way:
+  the media volume the app could write there is the car's. Journal: `announce_start` and
+  `announce_end` carry `path=direct`. **Not tried in a car**: whether Android Auto lets a tied
+  sound through, and whether it also plays it itself, only a drive can show. The normal way is
+  unchanged and is still taken whenever media go to the hearing aid alone.
+
 ## Build, install, release
 
 ```sh
@@ -718,14 +733,24 @@ Worth knowing before changing anything there:
   word (`OutputGuard` in `Announcer`: the notice that an output is about to go, the reports
   of audio devices, and a question every 200 ms) and stops the speech engine when the sound
   is no longer the hearing aid's alone. None of the three signals has been tried on the phone.
+- **A second reminder one minute before, if he switches it on** ("Zusätzlich 1 Minute vorher"
+  under "Termine ansagen", off by default; his wish of 2 December 2026). The two reminders of
+  an occurrence are remembered apart (`CalendarStore.handled` and `handledLastMinute`); a
+  reminder that comes inside the last minute counts for both. `calendar_plan` has `lastMinute`.
+  "In einer Minute" is said from 45 s on, because that alarm is always a few milliseconds late.
+  Not tried on the phone.
 - **Once per occurrence.** An occurrence is remembered (event id and begin) before the
   announcer is called; a moved appointment has a new begin and is announced again. One case
   is said twice: a single occurrence of a series that is changed after its reminder, because
   the calendar storage then lists it as a new event with the old begin
   (`core/calendar/CalendarInstance.kt`). Left as it is; the design document says so.
 - **Not into a session, not into a phone call.** While `SessionService.busy`, or while the
-  audio mode is one of a call (`InputRouter.isCall`, ringing included), the reminder waits and
-  is given up when the appointment begins (`calendar_waiting`, `calendar_gave_up`). The same
+  audio mode is one of a call (`InputRouter.isCall`, ringing included), the reminder waits
+  (`calendar_waiting`). Since build 34 it waits on when the appointment begins and is said once
+  when the call is over, "Seit 5 Minuten: Zahnarzt" (`calendar_announce` with `begun=true`):
+  the owner on 2 December 2026, "trotzdem einmal ansagen, dann vergisst man ihn nicht". It is
+  given up an hour after the begin (`ReminderPlanner.LATE_MS`), or at the begin if the
+  calendar no longer lists the appointment (`calendar_gave_up`). Not tried on the phone. The same
   question is handed to the announcer (`stopIf`), so a session that starts while a reminder is
   spoken cuts it off, and a second reminder that waited behind the first is skipped rather
   than spoken into the session. A reminder that waited is released one second after the
