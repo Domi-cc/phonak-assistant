@@ -257,7 +257,10 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   asks Android where the sound really goes (`announce_route`) and stops unheard if it is not
   the hearing aid. Not into a call, not into a session. The loudness is not set on this way:
   the media volume the app could write there is the car's. Journal: `announce_start` and
-  `announce_end` carry `path=direct`. **Not tried in a car**: whether Android Auto lets a tied
+  `announce_end` carry `path=direct`. Tried at the desk with build 34 on 2 December 2026: with
+  the phone's media moved to its own speaker (`adb shell cmd audio set-preferred-output-device
+  BUILTIN_SPEAKER`; back with `... BLUETOOTH_A2DP`), the reminder took the direct way, Android
+  answered `routedType=8` at once for both sounds, and it ended `ok`. **Not tried in a car**: whether Android Auto lets a tied
   sound through, and whether it also plays it itself, only a drive can show. The normal way is
   unchanged and is still taken whenever media go to the hearing aid alone.
 
