@@ -263,6 +263,27 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   answered `routedType=8` at once for both sounds, and it ended `ok`. **Not tried in a car**: whether Android Auto lets a tied
   sound through, and whether it also plays it itself, only a drive can show. The normal way is
   unchanged and is still taken whenever media go to the hearing aid alone.
+- **A single press of the remote is usually lost while the screen is dark.** On 2 December
+  2026 the owner pressed once with the phone locked and dark (17:13, the screen had been off
+  for twenty minutes) and nothing happened; the journal has no `shelly_packet` for the whole
+  day. `dumpsys bluetooth_manager` showed why: the listener's scan (`low_power`, filtered,
+  5 h 43 min old) is marked "(Forced)", as were the three idle scans before it, each with
+  "Results: (0 / 0 / 0)". That is the timeout of `docs/research/verify-scan-modes.md` (claim 4;
+  `scan_timeout_millis=300000` on this phone, five minutes): a forced scan listens 512 ms in
+  10.24 s with the screen off, and a press is on the air for one second, so about one press in
+  six gets through. The journal of 30 November agrees: the presses that woke a session from
+  idle carry `missedBefore` up to 10. **So the timeout exists on this phone**, whatever
+  `scan_allowance_throttling_enabled` says. As a trial, set over adb that evening and not built
+  in: `lara.SET --es idle balanced --ei refresh 2`. The idea: a `balanced` scan of a foreground
+  service gets 183 ms in 730 ms with the screen off, which no press can slip through, as long
+  as the scan is younger than the timeout. The refresh alarm is inexact (`setAndAllowWhileIdle`);
+  `dumpsys alarm` gave it a window of 75 % on top, so 2 minutes means at most 3.5, and 4
+  minutes could run past the five (the first try with 4 fired after 4 min 3 s). Seen: the scan
+  is registered anew by the alarm (`scan_started reason=alarm`). **Not seen yet: that a press
+  now gets through**, what the alarm does in Doze (Android spaces such alarms nine minutes
+  apart there), and what it costs in battery. Until that is measured the defaults stay
+  `low_power` and no refresh. If it holds, the app needs it as a setting of its own, with an
+  exact alarm or a scan that is renewed from the session's own clock.
 
 ## Build, install, release
 
