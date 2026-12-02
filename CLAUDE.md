@@ -234,6 +234,16 @@ pictures of every place are made on the computer; nothing of it has run on a dev
 10. **Never turn the screen on, never record without a deliberate trigger, never fail silently**
     (tone, vibration and a journal line).
 
+- **The speech engine is an app of its own and gets updated under the app.** On 2 December 2026
+  Google's speech engine was updated at 03:08; Android dropped the app's connection to it and
+  every announcement after that played the chime and ended in `engine_refused`, for hours, while
+  the process and all services looked healthy ("irgendwie ist die App glaub inaktiv gegangen").
+  A `TextToSpeech` object that lost its engine never speaks again. `Announcer.engine()` now asks
+  the kept engine for German before every announcement, before the chime, and makes a new one
+  if it does not answer (`announce_engine status=lost`); an announcement that ends in `engine_*`
+  gives the engine up as well (`status=failed`). Rule: `core/announce/SpeechEngineRules`.
+  To reproduce on the phone: `adb shell am force-stop com.google.android.tts`, then rehearse.
+
 ## Build, install, release
 
 ```sh

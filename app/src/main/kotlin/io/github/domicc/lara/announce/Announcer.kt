@@ -20,6 +20,7 @@ import android.speech.tts.UtteranceProgressListener
 import io.github.domicc.lara.audio.HeadsetLink
 import io.github.domicc.lara.audio.Tones
 import io.github.domicc.lara.core.announce.AnnounceTexts
+import io.github.domicc.lara.core.announce.SpeechEngineRules
 import io.github.domicc.lara.journal.Journal
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -271,6 +272,8 @@ class Announcer(
             // After this nobody watches the output any more, so the engine must not speak on.
             if (ending == "timeout") tts.stop()
             journal.log("announce_end", mapOf("reason" to reason, "result" to ending, "ms" to ms()))
+            // An engine that failed is not asked again: the next announcement makes a new one.
+            if (SpeechEngineRules.spoilt(ending)) dropEngine("failed")
         } finally {
             if (sounding) ended(reason)
             guard.stop()
@@ -504,9 +507,24 @@ class Announcer(
         }
     }
 
-    /** Creates the speech engine on first use and keeps it; null if German speech is unavailable. */
+    /**
+     * The speech engine: created on first use and kept, and created anew if the one kept no
+     * longer answers. Null if German speech is unavailable.
+     *
+     * The engine is an app of its own. When it is updated or goes away, Android drops the
+     * connection and does not bring it back; every later request is then refused. So the kept
+     * engine is asked a small question before every announcement, before the chime.
+     */
     private suspend fun engine(): TextToSpeech? {
-        engine?.let { return it }
+        engine?.let { kept ->
+            val german = try {
+                kept.isLanguageAvailable(Locale.GERMANY)
+            } catch (e: Exception) {
+                TextToSpeech.LANG_NOT_SUPPORTED
+            }
+            if (SpeechEngineRules.usable(german)) return kept
+            dropEngine("lost")
+        }
         val ready = CompletableDeferred<Int>()
         val tts = TextToSpeech(context) { status -> ready.complete(status) }
         val status = withTimeoutOrNull(ENGINE_TIMEOUT_MS) { ready.await() }
@@ -524,6 +542,14 @@ class Announcer(
         }
         engine = tts
         return tts
+    }
+
+    /** Gives up the kept engine, so that the next announcement connects anew. */
+    private fun dropEngine(why: String) {
+        val kept = engine ?: return
+        engine = null
+        journal.log("announce_engine", mapOf("status" to why))
+        kept.shutdown()
     }
 
     private companion object {
