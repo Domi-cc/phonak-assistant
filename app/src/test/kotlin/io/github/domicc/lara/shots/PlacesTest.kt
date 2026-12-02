@@ -144,6 +144,7 @@ class PlacesTest : ShotTest() {
             onWakes = { called += "wakes=$it" },
             onFix = { called += "fix=$it" },
             onIdleScan = { called += "idle=$it" },
+            onRefresh = { called += "refresh=$it" },
             onSessionScan = { called += "session=$it" },
             onRescue = { called += "rescue=$it" },
             onRebuildPhrases = { called += "rebuild" },
@@ -170,19 +171,20 @@ class PlacesTest : ShotTest() {
             tap("Echo-Test")
             tap("Shelly " + Invented.REMOTE)
             onNode(hasText("Shelly weckt auf", substring = true)).performScrollTo().performClick()
+            // the first "schnell" is "Scan ohne Sitzung", the second "Scan in der Sitzung"
+            onAllNodes(hasText("schnell"))[0].performScrollTo().performClick()
+            tap("2 min")
             tap("Beheben")
             tap("Wählen")
             tap("Ansagen neu erzeugen")
-            // the first "schnell" is "Scan ohne Sitzung", the second "Scan in der Sitzung"
-            onAllNodes(hasText("schnell"))[0].performScrollTo().performClick()
             onAllNodes(hasText("spar"))[1].performScrollTo().performClick()
             onNode(hasText("Rettungs-Scan", substring = true)).performScrollTo().performClick()
             waitForIdle()
         }
         assertEquals(
             listOf(
-                "aid", "tap=${TapProgram.ECHO}", "shelly", "wakes=false", "fix=${SetupIds.BATTERY}", "fix=${SetupIds.HEARING_AID}", "rebuild",
-                "idle=${ScanMode.LOW_LATENCY}", "session=${ScanMode.LOW_POWER}", "rescue=true",
+                "aid", "tap=${TapProgram.ECHO}", "shelly", "wakes=false", "idle=${ScanMode.LOW_LATENCY}", "refresh=2",
+                "fix=${SetupIds.BATTERY}", "fix=${SetupIds.HEARING_AID}", "rebuild", "session=${ScanMode.LOW_POWER}", "rescue=true",
             ),
             called,
         )

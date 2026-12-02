@@ -282,8 +282,20 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   is registered anew by the alarm (`scan_started reason=alarm`). **Not seen yet: that a press
   now gets through**, what the alarm does in Doze (Android spaces such alarms nine minutes
   apart there), and what it costs in battery. Until that is measured the defaults stay
-  `low_power` and no refresh. If it holds, the app needs it as a setting of its own, with an
-  exact alarm or a scan that is renewed from the session's own clock.
+  `low_power` and no refresh.
+  The owner then asked for it as a setting, with the effects explained on the page, battery
+  included. **Build 37** has it: under "Einstellungen", "Shelly" stand "Scan ohne Sitzung"
+  (moved from "Für Messungen") and the new "Scan erneuern" (nie, 2 min, 4 min), each with what
+  it does, and under them three lines for the pair chosen right now: how much the phone listens
+  with the screen dark, what becomes of a single press, and the cost
+  (`core/screen/IdleScanEffect`, tested). The two only work together (a higher mode without
+  renewal lasts five minutes, renewal in the frugal mode buys nothing), which is why the effect
+  is worded for the pair. The alarm is exact now (`ListenerStarter.scheduleRefresh`), so 4
+  minutes stay below the five. **The battery lines are ratios of listening time and counts of
+  wake-ups, and the page says that nothing is measured in per cent.** To put numbers there:
+  `adb shell dumpsys batterystats --charged io.github.domicc.lara` after a day in each setting.
+  His phone carries `balanced` and 2 minutes from the trial; whether presses get through is
+  still his to try.
 
 ## Build, install, release
 
@@ -527,7 +539,8 @@ of the new screen.
   | Shelly: "Angelernt …" / "Vergessen", "Scan starten/stoppen" with its state, the senders with "Anlernen" | "Einstellungen", page "Shelly" | yes; own scan, stopped with `view_closed` |
   | Shelly: "Passive Scan-Art", "Ereignisse · Lücken · Pakete", events, raw packets | "Debug", "Live-Test" (with a scan button of its own and the senders without "Anlernen") | yes, the restart on the switch included; the scan is the place's, runs on while another tab of "Debug" is shown and is stopped with `view_closed` when the place is left |
   | "Hörgeräte-Tap startet", "Shelly weckt auf" | "Einstellungen", "Hörgerät" and "Shelly" | yes |
-  | "Scan ohne Sitzung", "Scan in der Sitzung", "Rettungs-Scan" | "Einstellungen", "Für Messungen" | yes |
+  | "Scan ohne Sitzung" | "Einstellungen", "Shelly" (moved there with build 37, next to the new "Scan erneuern") | yes |
+  | "Scan in der Sitzung", "Rettungs-Scan" | "Einstellungen", "Für Messungen" | yes |
   | "Ansagen neu erzeugen" and its help text | "Einstellungen", "Stimme" | yes (grey while the phrases are being made, as before) |
   | "Protokoll (neueste oben)", "Heute teilen", "Alle teilen" | "Debug", "Starten" (the newest lines) and "Protokoll" (full height) | yes |
   | A line of the journal: time with milliseconds, type, phone state, fields | the same, as one running line | same content and the same rule for red |

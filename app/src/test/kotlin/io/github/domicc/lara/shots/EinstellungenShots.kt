@@ -105,7 +105,7 @@ class EinstellungenShots : ShotTest() {
         settings = EinstellungenSettings(
             TapProgram.ECHO,
             wakes = false,
-            scan = ScanConfig(idle = ScanMode.BALANCED, session = ScanMode.LOW_LATENCY, passive = false, rescue = true),
+            scan = ScanConfig(idle = ScanMode.BALANCED, session = ScanMode.LOW_LATENCY, passive = false, rescue = true, refreshMinutes = 2),
         ),
         build = "Build 24 · 0.1.0-dev · 9ff1cad, geändert · targetSdk 37",
         screens = listOf(Screens.phoneDark, Screens.narrowLargeType),
@@ -248,6 +248,6 @@ class EinstellungenShots : ShotTest() {
 
     private companion object {
         /** What the whole page needs on the reference phone. */
-        const val FULL = 2270
+        const val FULL = 2800
     }
 }

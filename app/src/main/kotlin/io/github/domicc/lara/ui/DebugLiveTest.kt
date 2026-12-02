@@ -243,7 +243,7 @@ fun DebugLiveTestContent(
             KeyValueRow("Lausch-Dienst", listener, stacked = true, tone = listenerTone)
             Spacer(Modifier.height(6.dp))
             Text(
-                "„Scan ohne Sitzung“, „Scan in der Sitzung“ und „Rettungs-Scan“ stehen unter Einstellungen, Für Messungen.",
+                "„Scan ohne Sitzung“ und „Scan erneuern“ stehen unter Einstellungen, Shelly; „Scan in der Sitzung“ und „Rettungs-Scan“ unter Für Messungen.",
                 color = muted,
                 style = body,
             )
