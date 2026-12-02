@@ -243,6 +243,8 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   if it does not answer (`announce_engine status=lost`); an announcement that ends in `engine_*`
   gives the engine up as well (`status=failed`). Rule: `core/announce/SpeechEngineRules`.
   To reproduce on the phone: `adb shell am force-stop com.google.android.tts`, then rehearse.
+  Tried that way with build 32 the same day: `status=lost`, a new engine 0.8 s later, and the
+  reminder was spoken to its end. Build 29 on the same phone answered `engine_refused` just before.
 
 ## Build, install, release
 
