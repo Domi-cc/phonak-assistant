@@ -1,11 +1,15 @@
 package io.github.domicc.lara.shelly
 
 import io.github.domicc.lara.core.input.Gesture
+import io.github.domicc.lara.core.shelly.RemoteWords
 
-/** What the app says for a press on the remote, for example "Taste 1 kurz". */
+/**
+ * What the app says for a press on the remote, for example "Taste 1 kurz". The words are in
+ * [RemoteWords], where the screen takes them from too.
+ */
 object RemotePhrases {
 
-    fun forPress(button: Int, gesture: Gesture): String = "Taste $button ${word(gesture)}"
+    fun forPress(button: Int, gesture: Gesture): String = RemoteWords.press(button, gesture)
 
     /** Every phrase a four-button remote can cause; synthesised ahead of time. */
     fun all(): List<String> =
@@ -14,16 +18,4 @@ object RemotePhrases {
 
     const val MISSED_ONE = "einer fehlt"
     const val MISSED_SEVERAL = "mehrere fehlen"
-
-    private fun word(gesture: Gesture): String = when (gesture) {
-        Gesture.PRESS -> "kurz"
-        Gesture.DOUBLE -> "doppelt"
-        Gesture.TRIPLE -> "dreifach"
-        Gesture.LONG -> "lang"
-        Gesture.LONG_DOUBLE -> "lang doppelt"
-        Gesture.LONG_TRIPLE -> "lang dreifach"
-        Gesture.HOLD -> "gehalten"
-        Gesture.HOLD_RELEASE -> "losgelassen"
-        Gesture.UNKNOWN -> "unbekannt"
-    }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same as in values/themes.xml, for a phone set to its dark theme. -->
+    <style name="Theme.Lara" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lara_ground</item>
+        <item name="android:windowSplashScreenBackground">@color/lara_ground</item>
+    </style>
+</resources>

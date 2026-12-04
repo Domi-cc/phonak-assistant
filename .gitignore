@@ -1,5 +1,7 @@
-# build output
-build/
+# build output: the build folder of the project and of each module, and nothing below that.
+# A plain "build/" would also hide a source package of that name, without a word.
+/build/
+/*/build/
 .gradle/
 .kotlin/
 *.apk
@@ -9,6 +11,10 @@ build/
 local.properties
 .idea/
 *.iml
+
+# the knowledge graph of this repository (graphify): made on each machine, see CLAUDE.md.
+# It has to stay ignored: the build marks an APK as "changed" for any file git does not know.
+graphify-out/
 
 # private: research notes, device captures, signing key (never commit)
 .local/

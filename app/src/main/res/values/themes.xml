@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android shows of the app before Compose has drawn its first frame: the window and
+         the launch screen stand on the app's own ground, so that a start does not flash white.
+         Everything else of the look is Compose's (ui/theme/LaraTheme.kt). -->
+    <style name="Theme.Lara" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lara_ground</item>
+        <item name="android:windowSplashScreenBackground">@color/lara_ground</item>
+        <!-- dark icons in both bars: the ground is paper here -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
