@@ -473,7 +473,7 @@ class AidChannels(
             val fields = LinkedHashMap<String, Any?>()
             fields["channel"] = channel
             fields["openMs"] = now - since
-            fields.putAll(about(now, truth))
+            fields.putAll(about(now, truth, mediaOpen = channel == MEDIA))
             journal.log("aid_channel_open", fields)
             // the service says the channel is closed: its end was never reported
             if (channel == MEDIA && truth.a2dpPlaying == false) closeUnreported("asked", media = true, voice = false)
@@ -498,14 +498,18 @@ class AidChannels(
         )
     }
 
-    /** What the phone knows about its sound right now, for a look and for a report. */
-    private fun about(now: Long, truth: Asked): Map<String, Any?> {
+    /**
+     * What the phone knows about its sound right now, for a look and for a report.
+     *
+     * @param mediaOpen whether the media stream is open: only then `nobodyPlays` says anything
+     */
+    private fun about(now: Long, truth: Asked, mediaOpen: Boolean): Map<String, Any?> {
         val players = players()
         val ended = announcer.lastEnded
         val endedAgo = ended?.let { now - it.elapsedMs }
         val fields = LinkedHashMap<String, Any?>()
         fields["players"] = players
-        fields["nobodyPlays"] = ChannelWatch.nobodyPlays(announcer.playing != null, endedAgo, players.size)
+        if (mediaOpen) fields["nobodyPlays"] = ChannelWatch.nobodyPlays(announcer.playing != null, endedAgo, players.size)
         fields[JournalNames.ANNOUNCING] = announcer.playing != null
         if (ended != null) {
             fields["lastAnnouncement"] = ended.reason
@@ -575,7 +579,7 @@ class AidChannels(
             fields["voiceOwner"] = state.voiceOwner.word
         }
         state.voiceClosedMs?.let { fields["voiceClosedAgoMs"] = it }
-        fields.putAll(about(now, asked()))
+        fields.putAll(about(now, asked(), mediaOpen = state.mediaOpenMs != null))
         journal.log("aid_report", fields)
         return state
     }

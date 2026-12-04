@@ -141,7 +141,7 @@ Match the fields by name, not by position.
 lara -a lara.REPORT
 ```
 
-The answer is `ok aidMedia=... aidVoice=... players=...`, as in `lara.STATUS`. The journal gets one line, `aid_report`, with everything the phone knows at that moment: whether each channel is open and for how long or how long ago it closed, whose the voice link is, the players, `nobodyPlays` (the media stream is open although no announcement of this app plays or has just ended and Android lists no player), the audio mode, and what the Bluetooth services answer when asked directly (`a2dpPlaying`, `a2dpConnected`, `hfpAudio`, `hfpConnected`). The button "Ich höre gerade nichts" writes the same line with `origin=screen`.
+The answer is `ok aidMedia=... aidVoice=... players=...`, as in `lara.STATUS`. The journal gets one line, `aid_report`, with everything the phone knows at that moment: whether each channel is open and for how long or how long ago it closed, whose the voice link is, the players, `nobodyPlays` (only while the media stream is open: it is open although no announcement of this app plays or has just ended and Android lists no player), the audio mode, and what the Bluetooth services answer when asked directly (`a2dpPlaying`, `a2dpConnected`, `hfpAudio`, `hfpConnected`). The button "Ich höre gerade nichts" writes the same line with `origin=screen`.
 
 Without anybody asking, the app looks at a channel that stays open after 15 s, a minute, five minutes and then every quarter of an hour, and writes `aid_channel_open` with the same fields. To find the cases afterwards: `tools/device.sh lines 'aid_channel_open|aid_report|aid_profile' 40`.
 
