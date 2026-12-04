@@ -294,8 +294,24 @@ pictures of every place are made on the computer; nothing of it has run on a dev
   minutes stay below the five. **The battery lines are ratios of listening time and counts of
   wake-ups, and the page says that nothing is measured in per cent.** To put numbers there:
   `adb shell dumpsys batterystats --charged io.github.domicc.lara` after a day in each setting.
-  His phone carries `balanced` and 2 minutes from the trial; whether presses get through is
-  still his to try.
+  His phone carries `balanced` and 2 minutes from the trial. Build 37 went onto the phone on
+  4 December 2026.
+  **What the trial showed until then (2 to 4 December, build 34, journal and `dumpsys`):**
+  the alarm renewed the scan 727 times, never more than six minutes apart, nights included,
+  so the nine minutes of Doze did not show; the inexact alarm always came at its latest
+  (3.5 minutes). Only two presses arrived from idle in that time. One with the screen on, at
+  once. One with the phone dark and asleep (3 December, 08:32; of the 67 s before it the
+  processor was awake for 2): the packets of six packet ids, at least four presses, reached
+  the app within 30 ms of each other, and twelve ids before them never arrived. Two readings,
+  not told apart yet: the Bluetooth chip holds advertisements back while the phone sleeps and
+  hands them over in one go, or the first one woke the phone and the rest queued up while it
+  came round. The twelve may date from before the trial. **So it is still not shown that a
+  single press gets through with the phone asleep.** The test that settles it: phone locked,
+  dark and lying still for two minutes, one press, a minute's pause, three times; then read
+  `shelly_packet` (`tsMs` against the line's `el`) and how `el` and `up` moved in between.
+  Battery, by Android's own estimate (`dumpsys batterystats --charged`, 2 h 12 min since the
+  charge on 4 December, `balanced` and 2 minutes): 0.76 mAh for the app out of 501 mAh the
+  phone used, 34 wake-ups by the alarm. Too short for a figure on the page.
 
 ## Build, install, release
 
