@@ -48,9 +48,12 @@ Hermes connection come after the measurements.
      the hard way"; the test is described there).
   3. The reminder at the begin of an appointment, the one after a call, the one a minute
      before; the direct way in a car.
-- **Open with the owner:** whether "ship it" (4 December) meant a first public release
-  `v0.1.0`; he had kept that decision for himself. Whether the hourly announcement should be
-  left out when a reminder falls on the full hour. The decisions listed under "The redesign".
+- **The first release is `v0.1.0`**, the owner's decision of 4 December 2026 ("ship it", and
+  asked again: "Release v0.1.0", not a pre-release). The tag starts
+  `.github/workflows/release.yml`, which builds, signs and publishes the APK
+  ([`docs/release.md`](docs/release.md)). Later releases are his to call as well.
+- **Open with the owner:** whether the hourly announcement should be left out when a reminder
+  falls on the full hour. The decisions listed under "The redesign".
 
 ## State on 28 November 2026
 

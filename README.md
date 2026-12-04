@@ -190,9 +190,12 @@ you build something similar.
 ## Try it
 
 > [!NOTE]
-> There is no release yet. Until the first tagged build appears under *Releases*, build the APK
-> yourself (see [Build from source](#build-from-source)). If you fork this, put your own
-> signing key into your repository's secrets and let GitHub build signed APKs for you:
+> The signed APK of the newest release is under
+> [*Releases*](https://github.com/Domi-cc/phonak-assistant/releases/latest)
+> (`lara-im-ohr.apk` and its checksum). It is a measurement app for one phone and one hearing
+> aid: expect rough edges on other hardware. Or build it yourself (see
+> [Build from source](#build-from-source)). If you fork this, put your own signing key into
+> your repository's secrets and let GitHub build signed APKs for you:
 > [`docs/release.md`](docs/release.md).
 
 **You need:** an Android 16+ phone (minSdk 36), a hearing aid or headset with a hands-free
@@ -480,7 +483,7 @@ The streaming projects in this group use ASHA or LE Audio. The hearing aid used 
 - [ ] Spoken menu: weather, appointments, to-dos
 - [ ] Hermes connection, speech recognition, reminders pushed from the agent
 - [x] Signed builds from CI (any branch on demand, releases for tags)
-- [ ] First release
+- [x] First release: `v0.1.0`, the measurement app
 
 ## Licence
 
