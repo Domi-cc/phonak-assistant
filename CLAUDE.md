@@ -29,7 +29,12 @@ Hermes connection come after the measurements.
 - **Build in the main checkout.** The temporary working copies are gone. The checkout holds
   the signing key under `.local/keystore/` and builds the right certificate (checked with
   build 43, which went to nobody).
-- **On the phone: build 42** (`apk/42`). It has, beyond the state below: the calendar
+- **On the phone: build 47, the debug variant of the commit tagged `v0.1.0`.** Never install
+  the release variant on his phone while anything is being looked into: it is not
+  debuggable, so `run-as` fails and neither `tools/device.sh journal` nor any other read of
+  the app's files works over adb (it was on the phone from 16:13 to 17:13 on 4 December;
+  the journal went on being written, nobody could fetch it). The debug variant of the same
+  commit has the same build number and installs over it. It has, beyond the state below: the calendar
   reminders ten minutes before, optionally one minute before, and at the begin; the own
   loudness for announcements (step 25, his choice); one announcement per press of the
   remote; the speech engine that is asked before every announcement; the direct way to the
@@ -40,14 +45,15 @@ Hermes connection come after the measurements.
   minutes before; one press, one announcement; the tap on the hearing aid with builds 34 to
   39; the scan renewal alarm, nights included; the adb control and `tools/device.sh`.
 - **Still not shown, in the order that matters to him:**
-  1. Whether the hearing aid sometimes stays in its streaming program after an announcement
-     (his report of 4 December; "What a sound channel does to the hearing aid"). Ask him
-     whether he switched Bluetooth off himself at 11:57 and 13:46 that day, and read
-     `aid_report` and `aid_channel_open` in the journal.
+  1. Why the hearing aid sometimes stays silent (his report of 4 December; three cases and
+     what they point to are under "What a sound channel does to the hearing aid"). Next time
+     it happens he presses "Ich höre gerade nichts" and then "Stille-Test" under "Debug",
+     "Starten"; read `aid_report` and what follows it.
   2. Whether a single press of the remote gets through with the phone asleep ("Rules learned
      the hard way"; the test is described there).
-  3. The reminder at the begin of an appointment, the one after a call, the one a minute
-     before; the direct way in a car.
+  3. The reminder after a call, the one a minute before; the direct way in a car. (The
+     reminder at the begin was in the journal at 17:00 on 4 December, after the hour: "17
+     Uhr", then the appointment, 9.6 s of stream for both.)
 - **The first release is `v0.1.0`**, the owner's decision of 4 December 2026 ("ship it", and
   asked again: "Release v0.1.0", not a pre-release). The tag starts
   `.github/workflows/release.yml`, which builds, signs and publishes the APK
@@ -968,6 +974,23 @@ because he heard nothing, nobody has asked him yet. The voice link of 13:46 stay
 "connected" in the journal for good, because its end is never reported when Bluetooth goes
 off: a gap in the books, closed now.
 
+- **Three cases on 4 December, all with the phone holding no channel.** He confirmed that he
+  switched Bluetooth off at 11:57 and at 13:46 because he heard nothing. Before the first,
+  the last channel had closed at 11:14:50 (a session's voice link down at 11:14:47, and in
+  the same second a media stream of 2 s); before the second at 13:00:06 (the hourly
+  announcement). At about 17:12 he wrote that something had just switched and that he had
+  heard well again for a minute: a media stream of another app had run from 17:11:03 to
+  17:11:17, and before it both channels had been closed since 17:04:54 (a phone call at
+  17:01, short media streams after it). Nobody knows yet when the silence began in any of
+  the three. **What it points to, not shown:** the phone had closed its channels, so the
+  hearing aid itself stayed in a streaming program, and in the third case the next complete
+  opening and closing of a channel brought it back. Three times a voice link went down in
+  the very second a media stream started (11:14:47, 11:57:29, 17:01:13); whether that
+  hand-over is what the aid trips over is a guess.
+  **The test for next time, with what the app already has:** "Ich höre gerade nichts", then
+  "Stille-Test" under "Debug", "Starten" (a few seconds of silence over the media channel,
+  one complete opening and closing), and whether he hears again. If that holds, the app can
+  do it by itself.
 - **On the screen:** "Debug", "Zähler" begins with "Hörgerät jetzt": the two channels at this
   moment ("offen seit 34 s · niemand spielt", "zu seit 41 min"), read every second, and the
   button **"Ich höre gerade nichts"**. It writes `aid_report` and answers in a sentence
