@@ -181,6 +181,7 @@ class CalendarReminders(
         scope.launch { store.enabled.drop(1).collect { requestPlan(if (it) "switched_on" else "switched_off") } }
         scope.launch { store.choice.drop(1).collect { requestPlan("selection") } }
         scope.launch { store.lastMinute.drop(1).collect { requestPlan(if (it) "last_minute_on" else "last_minute_off") } }
+        scope.launch { store.atBegin.drop(1).collect { requestPlan(if (it) "at_begin_on" else "at_begin_off") } }
         requestPlan("process_start")
     }
 
@@ -382,10 +383,12 @@ class CalendarReminders(
             now, instances, selected, store.handled(),
             busy = hold != null, waiting = waiting, expected = expected,
             lastMinute = store.lastMinute.value, handledLastMinute = store.handledLastMinute(),
+            atBegin = store.atBegin.value, handledAtBegin = store.handledAtBegin(),
         )
         // Remembered first: whatever happens from here on, none of it happens a second time.
         store.markHandled(plan.settled, now)
         store.markHandledLastMinute(plan.settledLastMinute, now)
+        store.markHandledAtBegin(plan.settledAtBegin, now)
         if (plan.gaveUp.isNotEmpty()) journal.log("calendar_gave_up", mapOf("why" to waitingFor) + about(plan.gaveUp, now))
         // Began without a reminder although the app had them ahead of it, or, at the first
         // plan of a process, may have had: this plan came too late for them.
@@ -416,6 +419,7 @@ class CalendarReminders(
                 "due" to plan.due.sumOf { it.keys.size },
                 "held" to plan.held,
                 "lastMinute" to store.lastMinute.value,
+                "atBegin" to store.atBegin.value,
                 "missed" to plan.missed.size,
                 "remembered" to store.handled().size,
                 "wakeAt" to clock(plan.wakeAtMs),

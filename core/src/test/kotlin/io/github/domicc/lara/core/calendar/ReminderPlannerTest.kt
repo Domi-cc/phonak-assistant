@@ -34,7 +34,11 @@ class ReminderPlannerTest {
         expected: Set<InstanceKey>? = null,
         lastMinute: Boolean = false,
         handledLastMinute: Set<InstanceKey> = emptySet(),
-    ) = ReminderPlanner.plan(now, instances.toList(), selected, handled, busy, waiting, expected, lastMinute, handledLastMinute)
+        atBegin: Boolean = false,
+        handledAtBegin: Set<InstanceKey> = emptySet(),
+    ) = ReminderPlanner.plan(
+        now, instances.toList(), selected, handled, busy, waiting, expected, lastMinute, handledLastMinute, atBegin, handledAtBegin,
+    )
 
     /** The same, [later] milliseconds after [now]: the next plan of a story. */
     private fun planLater(
@@ -46,7 +50,17 @@ class ReminderPlannerTest {
         expected: Set<InstanceKey>? = null,
         lastMinute: Boolean = false,
         handledLastMinute: Set<InstanceKey> = emptySet(),
-    ) = ReminderPlanner.plan(now + later, instances.toList(), setOf(1L), handled, busy, waiting, expected, lastMinute, handledLastMinute)
+        atBegin: Boolean = false,
+        handledAtBegin: Set<InstanceKey> = emptySet(),
+    ) = ReminderPlanner.plan(
+        now + later, instances.toList(), setOf(1L), handled, busy, waiting, expected, lastMinute, handledLastMinute, atBegin, handledAtBegin,
+    )
+
+    /** What the hearing aid would say for the one reminder a plan made [later] after [now] hands over. */
+    private fun spokenLater(later: Long, plan: ReminderPlan): String {
+        val reminder = plan.toAnnounce.single()
+        return CalendarTexts.reminder(reminder.beginMs - (now + later), reminder.titles)
+    }
 
     /** What the hearing aid would say for the one reminder that is due. */
     private fun spoken(plan: ReminderPlan): String {
@@ -125,6 +139,117 @@ class ReminderPlannerTest {
         val after = planLater(nine + 5 * second, e, handled = setOf(e.key), lastMinute = true, handledLastMinute = setOf(e.key))
         assertEquals(emptyList(), after.due)
         assertNull(after.upcoming)
+    }
+
+    @Test
+    fun `with the reminder at the begin an appointment is announced ten minutes before and when it begins`() {
+        // the owner on 4 December 2026, at nine, after "in 10 Minuten" at ten to: where is the reminder now?
+        val e = event(1, lead)
+        val first = plan(e, atBegin = true)
+        assertEquals("In 10 Minuten: Zahnarzt", spoken(first))
+        assertEquals(listOf(e.key), first.settled)
+        assertEquals(emptyList(), first.settledAtBegin)
+        assertEquals(WakeKind.REMINDER, first.wakeKind)
+        assertEquals(e.beginMs, first.wakeAtMs)
+        assertEquals(e.beginMs, first.upcomingAtMs)
+        assertTrue(first.wakeExact)
+
+        // the alarm comes 64 ms after the begin
+        val at = planLater(lead + 64, e, handled = setOf(e.key), expected = first.ahead, atBegin = true)
+        assertEquals("Jetzt: Zahnarzt", spokenLater(lead + 64, at))
+        assertEquals(listOf(e.key), at.settledAtBegin)
+        assertEquals(emptyList(), at.missed)
+
+        val after = planLater(lead + 5 * second, e, handled = setOf(e.key), expected = at.ahead, atBegin = true, handledAtBegin = setOf(e.key))
+        assertEquals(emptyList(), after.due)
+        assertNull(after.upcoming)
+    }
+
+    @Test
+    fun `without the reminder at the begin nothing is said when it begins`() {
+        val e = event(1, lead)
+        val first = plan(e)
+        assertEquals(WakeKind.LOOK_AGAIN, planLater(1, e, handled = setOf(e.key), expected = first.ahead).wakeKind)
+        assertEquals(emptyList(), planLater(lead + 64, e, handled = setOf(e.key), expected = first.ahead).due)
+    }
+
+    @Test
+    fun `all three reminders come in their order`() {
+        val e = event(1, lead)
+        val first = plan(e, lastMinute = true, atBegin = true)
+        assertEquals(e.beginMs - minute, first.wakeAtMs)
+        val nine = 9 * minute + 30
+        val second1 = planLater(nine, e, handled = setOf(e.key), expected = first.ahead, lastMinute = true, atBegin = true)
+        assertEquals("In einer Minute: Zahnarzt", spokenLater(nine, second1))
+        assertEquals(listOf(e.key), second1.settledLastMinute)
+        assertEquals(emptyList(), second1.settledAtBegin)
+        assertEquals(e.beginMs, second1.wakeAtMs)
+        val third = planLater(
+            lead + 30, e, handled = setOf(e.key), expected = second1.ahead, lastMinute = true, handledLastMinute = setOf(e.key), atBegin = true,
+        )
+        assertEquals("Jetzt: Zahnarzt", spokenLater(lead + 30, third))
+    }
+
+    @Test
+    fun `a reminder that already says now counts as the one at the begin`() {
+        // the feature is switched on twenty seconds before the appointment
+        val e = event(1, 20 * second)
+        val only = plan(e, lastMinute = true, atBegin = true)
+        assertEquals("Jetzt: Zahnarzt", spoken(only))
+        assertEquals(listOf(e.key), only.settledLastMinute)
+        assertEquals(listOf(e.key), only.settledAtBegin)
+        assertEquals(WakeKind.LOOK_AGAIN, only.wakeKind)
+    }
+
+    @Test
+    fun `the reminder at the begin is still said a few minutes late and then dropped`() {
+        val e = event(1, lead)
+        val first = plan(e, atBegin = true)
+        val late = planLater(lead + 2 * minute + 5, e, handled = setOf(e.key), expected = first.ahead, atBegin = true)
+        assertEquals("Seit 2 Minuten: Zahnarzt", spokenLater(lead + 2 * minute + 5, late))
+        val tooLate = planLater(lead + ReminderPlanner.BEGIN_GRACE_MS, e, handled = setOf(e.key), expected = first.ahead, atBegin = true)
+        assertEquals(emptyList(), tooLate.due)
+    }
+
+    @Test
+    fun `an appointment the app did not see coming gets no reminder at its begin`() {
+        // entered into the calendar a minute after its begin, or its calendar ticked only then
+        val known = event(1, hour)
+        val before = plan(known, atBegin = true)
+        val entered = event(2, -minute)
+        assertEquals(emptyList(), plan(known, entered, expected = before.ahead, atBegin = true).due)
+        // a process that has not planned before cannot know and says it
+        assertEquals(listOf(entered.key), plan(known, entered, atBegin = true).toAnnounce.flatMap { it.keys })
+    }
+
+    @Test
+    fun `the reminder at the begin waits for the end of a call and is then said once`() {
+        val e = event(1, lead)
+        val first = plan(e, atBegin = true)
+        val held = planLater(lead + 64, e, handled = setOf(e.key), busy = true, expected = first.ahead, atBegin = true)
+        assertTrue(held.held)
+        assertEquals(emptyList(), held.settledAtBegin)
+        assertEquals(setOf(e.key), held.waiting)
+        assertEquals(WakeKind.RETRY, held.wakeKind)
+        val over = planLater(
+            lead + 12 * minute, e, handled = setOf(e.key), waiting = held.waiting, expected = held.ahead, atBegin = true,
+        )
+        assertEquals("Seit 12 Minuten: Zahnarzt", spokenLater(lead + 12 * minute, over))
+        assertEquals(listOf(e.key), over.settledAtBegin)
+        assertEquals(1, over.due.size)
+    }
+
+    @Test
+    fun `a late first reminder that is said at the begin is not counted as missed`() {
+        // the phone was off from a quarter to until just after the begin
+        val e = event(1, -30 * second)
+        val p = plan(e, atBegin = true)
+        assertEquals("Jetzt: Zahnarzt", spoken(p))
+        assertEquals(emptyList(), p.missed)
+        assertEquals(listOf(e.key), p.settled)
+        assertEquals(listOf(e.key), p.settledAtBegin)
+        // without the switch it is missed, as before
+        assertEquals(listOf(e.key), plan(e).missed)
     }
 
     @Test

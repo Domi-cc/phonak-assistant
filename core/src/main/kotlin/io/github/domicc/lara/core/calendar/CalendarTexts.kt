@@ -155,5 +155,5 @@ object CalendarTexts {
         }
 
     private const val MINUTE_MS = 60_000L
-    private const val NOW_BELOW_MS = 45_000L
+    private const val NOW_BELOW_MS = ReminderPlanner.NOW_MS
 }

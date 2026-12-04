@@ -93,6 +93,7 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
 
     /** The switch "Zusätzlich 1 Minute vorher". */
     var lastMinuteOn: Boolean by mutableStateOf(app.calendarStore.lastMinute.value)
+    var atBeginOn: Boolean by mutableStateOf(app.calendarStore.atBegin.value)
         private set
 
     /** Which calendars the owner ticked or unticked by hand. */
@@ -211,6 +212,7 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
             watch(app.prompts.status) { setupFacts = SetupStatus.read(context) }
             watch(app.calendarStore.enabled) { remindersOn = it }
             watch(app.calendarStore.lastMinute) { lastMinuteOn = it }
+            watch(app.calendarStore.atBegin) { atBeginOn = it }
             watch(app.calendarStore.choice) { calendarChoice = it }
             watch(app.tapStore.program) { tap = it }
             watch(app.shellyStore.wakes) { wakes = it }

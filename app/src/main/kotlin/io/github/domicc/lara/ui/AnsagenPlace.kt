@@ -87,6 +87,8 @@ class AnsagenActions(
     val onReminders: (Boolean) -> Unit = {},
     /** The switch "Zusätzlich 1 Minute vorher". */
     val onLastMinute: (Boolean) -> Unit = {},
+    /** The switch "Zusätzlich zum Beginn". */
+    val onAtBegin: (Boolean) -> Unit = {},
     /** The button of the row "Kalender-Berechtigung fehlt". */
     val onAllowCalendar: () -> Unit = {},
     val onRehearse: () -> Unit = {},
@@ -165,6 +167,7 @@ fun AnsagenPlace(state: ScreenState, presses: Presses) {
                 if (on && !app.calendar.hasPermission()) permission.launch(Manifest.permission.READ_CALENDAR)
             },
             onLastMinute = { on -> app.calendarStore.setLastMinute(on) },
+            onAtBegin = { on -> app.calendarStore.setAtBegin(on) },
             onAllowCalendar = {
                 if (refused) {
                     context.startActivity(
@@ -191,7 +194,7 @@ fun AnsagenPlace(state: ScreenState, presses: Presses) {
             },
         )
     }
-    AnsagenContent(view, state.announce, calendars, answers, refused, zone, actions, lastMinute = state.lastMinuteOn)
+    AnsagenContent(view, state.announce, calendars, answers, refused, zone, actions, lastMinute = state.lastMinuteOn, atBegin = state.atBeginOn)
 }
 
 /**
@@ -235,6 +238,7 @@ fun AnsagenContent(
     zone: ZoneId,
     actions: AnsagenActions,
     lastMinute: Boolean = false,
+    atBegin: Boolean = true,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val body = MaterialTheme.typography.bodyMedium
@@ -261,7 +265,8 @@ fun AnsagenContent(
             val reminders = view.reminders
             ToggleRow("Termine ansagen", view.remindersOn, actions.onReminders, detail = "10 Minuten vorher ins Hörgerät.")
             if (view.remindersOn) {
-                ToggleRow("Zusätzlich 1 Minute vorher", lastMinute, actions.onLastMinute, detail = "Eine zweite Ansage kurz vor Beginn.")
+                ToggleRow("Zusätzlich 1 Minute vorher", lastMinute, actions.onLastMinute, detail = "Eine weitere Ansage kurz vor Beginn.")
+                ToggleRow("Zusätzlich zum Beginn", atBegin, actions.onAtBegin, detail = "Noch eine Ansage, wenn der Termin anfängt: „Jetzt: …“.")
             }
             when {
                 reminders.next != null -> reminders.next?.let { SpeechRow(it.time, it.sentence, note = it.note) }

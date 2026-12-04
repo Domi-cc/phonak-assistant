@@ -71,6 +71,17 @@ class NextAnnouncementTest {
     }
 
     @Test
+    fun `the reminder at the begin of an appointment is shown for its begin`() {
+        val facts = CalendarFacts(
+            enabled = true, permission = true, planned = true, readable = true,
+            next = reminder(at(14, 30), "Zahnarzt"), nextAtMs = at(14, 30),
+        )
+        val outlook = NextAnnouncement.of(at(14, 22), zone, hourly = true, calendar = facts)
+        assertEquals(at(14, 30), outlook.first?.atMs)
+        assertEquals("Jetzt: Zahnarzt", outlook.first?.sentence)
+    }
+
+    @Test
     fun `a reminder ten minutes before its appointment comes before a later full hour`() {
         val outlook = NextAnnouncement.of(at(14, 2), zone, hourly = true, calendar = calendar(next = reminder(at(14, 30), "Zahnarzt")))
         val first = outlook.first!!

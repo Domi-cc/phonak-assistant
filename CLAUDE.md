@@ -792,6 +792,17 @@ Worth knowing before changing anything there:
   reminder that comes inside the last minute counts for both. `calendar_plan` has `lastMinute`.
   "In einer Minute" is said from 45 s on, because that alarm is always a few milliseconds late.
   Not tried on the phone.
+- **One more reminder when the appointment begins, unless he switches it off** ("Zusätzlich
+  zum Beginn", on by default). On 4 December 2026 he had heard "in 10 Minuten" at 08:50, and
+  at 09:00 he asked where the reminder was: "nicht nur 10 Minuten vorher sondern auch genau
+  zum Termin". Since build 39 the planner has this third reminder ("Jetzt: Zahnarzt"),
+  remembered in a third list (`handledAtBegin`). If the app gets to it late it is still said
+  for five minutes ("Seit 2 Minuten: ..."), but only for an appointment the plan before saw
+  coming; held back by a call it waits like the others, up to an hour. Anything said from 45 s
+  before the begin on already reads "Jetzt" and counts as this reminder. `calendar_plan` has
+  `atBegin`. An appointment on the full hour now gets two announcements in a row, the hour
+  and the reminder, each with its chime (the announcer says one after the other); whether
+  that is one too many is his to say. Not tried on the phone.
 - **Once per occurrence.** An occurrence is remembered (event id and begin) before the
   announcer is called; a moved appointment has a new begin and is announced again. One case
   is said twice: a single occurrence of a series that is changed after its reminder, because

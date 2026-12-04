@@ -28,6 +28,7 @@ class CalendarStore(context: Context, private val journal: Journal) {
     private val enabledState = MutableStateFlow(prefs.getBoolean(KEY_ENABLED, false))
     private val choiceState = MutableStateFlow(CalendarChoice(ids(KEY_ON), ids(KEY_OFF)))
     private val lastMinuteState = MutableStateFlow(prefs.getBoolean(KEY_LAST_MINUTE, false))
+    private val atBeginState = MutableStateFlow(prefs.getBoolean(KEY_AT_BEGIN, true))
 
     /** The announced occurrences; the copy in memory is the one that is read. Guarded by this. */
     private var handledKeys: Set<InstanceKey> =
@@ -35,6 +36,9 @@ class CalendarStore(context: Context, private val journal: Journal) {
 
     private var handledLastMinuteKeys: Set<InstanceKey> =
         prefs.getStringSet(KEY_HANDLED_LAST_MINUTE, null).orEmpty().mapNotNull(InstanceKey::decode).toSet()
+
+    private var handledAtBeginKeys: Set<InstanceKey> =
+        prefs.getStringSet(KEY_HANDLED_AT_BEGIN, null).orEmpty().mapNotNull(InstanceKey::decode).toSet()
 
     /** "Termine ansagen". */
     val enabled: StateFlow<Boolean> = enabledState.asStateFlow()
@@ -51,6 +55,20 @@ class CalendarStore(context: Context, private val journal: Journal) {
         prefs.edit { putBoolean(KEY_LAST_MINUTE, on) }
         journal.log("calendar_last_minute", mapOf("on" to on))
         lastMinuteState.value = on
+    }
+
+    /**
+     * "Zusätzlich zum Beginn": one more reminder when the appointment begins. On by default:
+     * the owner took it for granted on 4 December 2026.
+     */
+    val atBegin: StateFlow<Boolean> = atBeginState.asStateFlow()
+
+    @Synchronized
+    fun setAtBegin(on: Boolean) {
+        if (on == atBeginState.value) return
+        prefs.edit { putBoolean(KEY_AT_BEGIN, on) }
+        journal.log("calendar_at_begin", mapOf("on" to on))
+        atBeginState.value = on
     }
 
     @Synchronized
@@ -140,6 +158,20 @@ class CalendarStore(context: Context, private val journal: Journal) {
         handledLastMinuteKeys = kept
     }
 
+    /** The occurrences whose reminder at the begin is done with. */
+    @Synchronized
+    fun handledAtBegin(): Set<InstanceKey> = handledAtBeginKeys
+
+    /** Like [markHandled], for the reminder at the begin. */
+    @Synchronized
+    fun markHandledAtBegin(keys: Collection<InstanceKey>, nowMs: Long) {
+        val kept = ReminderPlanner.prune(handledAtBeginKeys + keys, nowMs)
+        if (kept == handledAtBeginKeys) return
+        val written = prefs.edit().putStringSet(KEY_HANDLED_AT_BEGIN, kept.map(InstanceKey::encode).toSet()).commit()
+        if (!written) journal.log("calendar_store_error", mapOf("what" to "handled_at_begin", "keys" to kept.size))
+        handledAtBeginKeys = kept
+    }
+
     private fun ids(key: String): Set<Long> = prefs.getStringSet(key, null).orEmpty().mapNotNull(String::toLongOrNull).toSet()
 
     private companion object {
@@ -149,5 +181,7 @@ class CalendarStore(context: Context, private val journal: Journal) {
         const val KEY_HANDLED = "handled"
         const val KEY_LAST_MINUTE = "last_minute"
         const val KEY_HANDLED_LAST_MINUTE = "handled_last_minute"
+        const val KEY_AT_BEGIN = "at_begin"
+        const val KEY_HANDLED_AT_BEGIN = "handled_at_begin"
     }
 }
