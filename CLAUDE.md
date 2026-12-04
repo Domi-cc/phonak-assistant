@@ -18,6 +18,40 @@ Hermes connection come after the measurements.
 - Distribution: sideloaded APK (adb, GitHub Releases). No Play Store.
 - Repository: public, Apache-2.0. App id `io.github.domicc.lara`.
 
+## State on 4 December 2026 (read this before the older state below)
+
+- **Everything is on `main`.** The owner said "alles aufräumen, alles in den Main was fertig
+  ist": pull request 4 was merged, and all other branches are gone, on GitHub and locally
+  (`background-listener`, `calendar-reminders`, `handoff`, `mess-app`, `redesign`, `shelly`;
+  and `wip/workflow-snapshot`, the build agents' scratch copy of 27 November, whose content
+  was ported or replaced long ago; its last commit was `8e3d126`). Where the sections below
+  name one of these branches, read "`main`".
+- **Build in the main checkout.** The temporary working copies are gone. The checkout holds
+  the signing key under `.local/keystore/` and builds the right certificate (checked with
+  build 43, which went to nobody).
+- **On the phone: build 42** (`apk/42`). It has, beyond the state below: the calendar
+  reminders ten minutes before, optionally one minute before, and at the begin; the own
+  loudness for announcements (step 25, his choice); one announcement per press of the
+  remote; the speech engine that is asked before every announcement; the direct way to the
+  hearing aid when media go elsewhere; the idle scan as a setting with its effects explained;
+  the channel watch with "Ich höre gerade nichts".
+- **Shown on the phone since 28 November:** the four places and the Debug tabs; the own
+  loudness set and put back, also locked and dark; the hourly announcement; reminders ten
+  minutes before; one press, one announcement; the tap on the hearing aid with builds 34 to
+  39; the scan renewal alarm, nights included; the adb control and `tools/device.sh`.
+- **Still not shown, in the order that matters to him:**
+  1. Whether the hearing aid sometimes stays in its streaming program after an announcement
+     (his report of 4 December; "What a sound channel does to the hearing aid"). Ask him
+     whether he switched Bluetooth off himself at 11:57 and 13:46 that day, and read
+     `aid_report` and `aid_channel_open` in the journal.
+  2. Whether a single press of the remote gets through with the phone asleep ("Rules learned
+     the hard way"; the test is described there).
+  3. The reminder at the begin of an appointment, the one after a call, the one a minute
+     before; the direct way in a car.
+- **Open with the owner:** whether "ship it" (4 December) meant a first public release
+  `v0.1.0`; he had kept that decision for himself. Whether the hourly announcement should be
+  left out when a reminder falls on the full hour. The decisions listed under "The redesign".
+
 ## State on 28 November 2026
 
 **Worked on the device** with the build of 27 November 2026 (details and numbers: [`docs/measurements/2026-11-27.md`](docs/measurements/2026-11-27.md)):
@@ -1359,7 +1393,7 @@ media channel.
 On 27 November 2026 agents built a larger increment in a scratch copy that started from an older
 state of the project: listener service, router, count session, adb control, a new screen. It was
 reviewed there, but its audio files lacked rules 4 and 7. It was ported onto `main` by hand
-(branch `background-listener`); if a branch `wip/workflow-snapshot` exists, it holds the scratch
+(then the branch `background-listener`, long since in `main`); the branch `wip/workflow-snapshot`, deleted on 4 December 2026, held the scratch
 copy as it was and must not be merged.
 
 What the port decided, where the two sides disagreed:
@@ -1719,8 +1753,8 @@ that means here, on top of graphify's own rules in the section below:
 
 - **Where it is.** `graphify-out/` in the checkout: `graph.json` (code structure of `app`,
   `core`, `tools` and the workflows, plus the concepts of this file, the README and
-  everything under `docs/`), `GRAPH_REPORT.md`, `graph.html`. Built that day from the
-  branch `calendar-reminders`: 4033 nodes, 12278 edges, 157 communities.
+  everything under `docs/`), `GRAPH_REPORT.md`, `graph.html`. Built that day from what
+  is now `main`: 4033 nodes, 12278 edges, 157 communities.
 - **It is not committed, and it must stay ignored.** The build marks an APK as changed for
   any file git does not know (`git status --porcelain` in `app/build.gradle.kts`), so an
   untracked `graphify-out/` would spoil every build number. It is in `.gitignore` and in
