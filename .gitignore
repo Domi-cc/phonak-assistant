@@ -12,6 +12,10 @@ local.properties
 .idea/
 *.iml
 
+# the knowledge graph of this repository (graphify): made on each machine, see CLAUDE.md.
+# It has to stay ignored: the build marks an APK as "changed" for any file git does not know.
+graphify-out/
+
 # private: research notes, device captures, signing key (never commit)
 .local/
 *.jks

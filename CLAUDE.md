@@ -1673,3 +1673,51 @@ models are tested in `core`, the content composables are drawn in the pictures, 
 controls reach their callbacks is tested in `PlacesTest`, and the real activity is only
 started and walked through in `AppShots`. `SetupStatus` (what the app reads from Android
 for the checklist) has no test; its words and colours are `Checklist`'s and tested.
+
+## The knowledge graph of this repository
+
+On 4 December 2026 the owner asked for graphify to be used in this project and built in
+everywhere ("bitte nutze graphify und binde das überall mit ein in diesem Projekt"). What
+that means here, on top of graphify's own rules in the section below:
+
+- **Where it is.** `graphify-out/` in the checkout: `graph.json` (code structure of `app`,
+  `core`, `tools` and the workflows, plus the concepts of this file, the README and
+  everything under `docs/`), `GRAPH_REPORT.md`, `graph.html`. Built that day from the
+  branch `calendar-reminders`: 4033 nodes, 12278 edges, 157 communities.
+- **It is not committed, and it must stay ignored.** The build marks an APK as changed for
+  any file git does not know (`git status --porcelain` in `app/build.gradle.kts`), so an
+  untracked `graphify-out/` would spoil every build number. It is in `.gitignore` and in
+  `.git/info/exclude`. The last of graphify's rules below, about a committed `graph.json`,
+  does not apply here. Do not add a `.gitattributes` for it either.
+- **Ask it first.** `graphify query "<question>"`, `graphify explain "<name>"`,
+  `graphify path "<A>" "<B>" --undirected`, `graphify section "<heading>"`. The hooks in
+  `.claude/settings.json` remind a session of that before it searches or reads; they call
+  `graphify` from the PATH and do nothing where it is not installed. Keep local paths out of
+  that file: `graphify claude install` writes the absolute path of the binary, which does not
+  belong in a public repository.
+- **Keeping it current.** After code changes: `graphify update .` (free, no model). The git
+  hooks (`graphify hook install`, they live in `.git/hooks` of the main checkout) do that
+  after a commit, a checkout and a merge, but only in the main checkout: in a linked worktree
+  they do nothing, so run the command by hand there. After changes to this file, the README
+  or `docs/`: `/graphify --update` in a session, which reads the changed documents with the
+  model and costs tokens (the first build read 32 documents with four agents, about 1.1
+  million tokens). Unchanged documents come from `graphify-out/cache`.
+- **A new checkout has no graph.** Build it with `/graphify`, or copy `graphify-out/` from a
+  checkout that has one and run `graphify update .`.
+- **`.local/` is never part of it** (it is ignored, and graphify follows the ignore rules):
+  the signing key and the captures from the phone stay out. If graphify ever lists a file
+  from there, stop and fix the ignore rules before anything is read.
+- The health check of the first build counted 1118 edges whose other end is not in the graph
+  (mostly Android and Compose types the code refers to) and 66 self-loops. The graph is
+  usable; a path that ends in nothing may be one of those.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

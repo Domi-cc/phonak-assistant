@@ -349,6 +349,23 @@ nothing measured on a cable says much about a phone in a pocket.
 
 </details>
 
+### A map of the code
+
+The repository is set up for [graphify](https://github.com/Graphify-Labs/graphify): a knowledge
+graph of the code, of this README and of everything under `docs/`, so that a question like
+"what decides when a reminder is spoken?" is answered from the graph before anybody greps.
+
+```sh
+graphify update .                      # build or refresh the code part (no model needed)
+graphify query "who sets the media volume for an announcement?"
+graphify explain "ReminderPlanner"
+```
+
+The graph lives in `graphify-out/`, which git ignores: every machine makes its own. With
+[Claude Code](https://claude.com/claude-code), `/graphify` adds the documents, and the hooks
+in `.claude/settings.json` point a session to the graph first. Without graphify installed
+they do nothing.
+
 ## Tested hardware
 
 | | |
