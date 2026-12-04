@@ -11,6 +11,7 @@ import io.github.domicc.lara.assistant.LaraVoiceInteractionService
 import io.github.domicc.lara.audio.SessionPrograms
 import io.github.domicc.lara.audio.SessionService
 import io.github.domicc.lara.calendar.CalendarStatus
+import io.github.domicc.lara.core.audio.ChannelNow
 import io.github.domicc.lara.core.announce.StoredStep
 import io.github.domicc.lara.core.control.AdbArguments
 import io.github.domicc.lara.core.control.LevelChange
@@ -93,6 +94,7 @@ class AdbReceiver : BroadcastReceiver() {
         }
         ACTION_PRESS -> press(app, extras)
         ACTION_STATUS -> status(app)
+        ACTION_REPORT -> channels(app.channels.report(InputSource.ADB.word)).trim()
         ACTION_REHEARSE -> {
             // like "Erinnerung testen" on the screen; what became of it is in the journal
             app.calendar.rehearse(InputSource.ADB.word)
@@ -193,7 +195,17 @@ class AdbReceiver : BroadcastReceiver() {
             " hearingAid=$hearingAid" +
             " prompts=${prompts.ready}/${prompts.total}" +
             " calendar=${calendarWord(app)}" +
-            mediaVolume(app)
+            mediaVolume(app) +
+            channels(app.channels.now())
+    }
+
+    /** The two sound channels to the hearing aid as the phone sees them: closed, or open and for how long. */
+    private fun channels(now: ChannelNow): String {
+        fun word(openMs: Long?) = if (openMs == null) "closed" else "open:${openMs}ms"
+        val players = if (now.players.isEmpty()) "none" else now.players.joinToString(",")
+        return " aidMedia=${if (now.watching) word(now.mediaOpenMs) else "unknown"}" +
+            " aidVoice=${if (now.watching) word(now.voiceOpenMs) else "unknown"}" +
+            " players=$players"
     }
 
     /**
@@ -228,6 +240,7 @@ class AdbReceiver : BroadcastReceiver() {
         const val ACTION_MARK = "lara.MARK"
         const val ACTION_PRESS = "lara.PRESS"
         const val ACTION_STATUS = "lara.STATUS"
+        const val ACTION_REPORT = "lara.REPORT"
         const val ACTION_CALENDAR = "lara.CALENDAR"
         const val ACTION_REHEARSE = "lara.REHEARSE"
 

@@ -918,6 +918,43 @@ comes from.
   this aid with its fitting does meanwhile. The first the journal can show now. The second
   only the ear can tell.
 
+**The owner's report of 4 December 2026, and what build 41 adds for it**
+
+His words: whenever an announcement comes, the hearing aid stops amplifying until it is
+over, and "manchmal hab ich das Gefühl, dass das 'fertig' nicht eintritt und er in dem Modus
+bleibt, heißt, ich dauerhaft nix höre". He asked for everything needed to see such a case.
+What the journals of 1 to 4 December show: all 59 streams of the app's announcements closed
+(median 5.4 s, the longest 11.6 s); the long streams, up to 44 minutes, were all other apps'
+sound (`announcing=false`). Bluetooth went off twice on 4 December, at 11:57 right after a call
+and at 13:46 fourteen seconds into a session a tap had started; whether he switched it off
+because he heard nothing, nobody has asked him yet. The voice link of 13:46 stayed
+"connected" in the journal for good, because its end is never reported when Bluetooth goes
+off: a gap in the books, closed now.
+
+- **On the screen:** "Debug", "Zähler" begins with "Hörgerät jetzt": the two channels at this
+  moment ("offen seit 34 s · niemand spielt", "zu seit 41 min"), read every second, and the
+  button **"Ich höre gerade nichts"**. It writes `aid_report` and answers in a sentence
+  which channel the phone still holds open, or that it holds none
+  (`core/screen/ChannelWords`, tested). `lara.REPORT` does the same over adb, and
+  `lara.STATUS` carries `aidMedia`, `aidVoice` and `players`.
+- **Without anybody watching:** `aid_channel_open`, a look at a channel that stays open,
+  after 15 s, a minute, five minutes and then every quarter of an hour
+  (`core/audio/ChannelWatch`). `nobodyPlays=true` on a look at the media stream is the case
+  he describes, seen from the phone: open, no announcement of this app playing or just
+  ended, no player listed by Android.
+- **Who plays:** every `aid_media_stream` line has `players`, Android's list of active
+  players by usage. An ordinary app gets no names of apps, only the kind of sound.
+- **Connections:** `aid_profile` for the hearing aid's media and hands-free profile, and the
+  services are asked directly at every look and report (`a2dpPlaying`, `hfpAudio`), so a
+  lost report cannot leave a channel open in the books: it is closed with `seen=asked`,
+  `seen=profile_disconnected` or `seen=bluetooth_off`.
+- **What it cannot show:** the hearing aid's own program. If he hears nothing while the phone
+  says both channels are closed, the phone is not holding it there, and the next question
+  goes to the aid (how long it takes to come back, whether a tap or a restart of its
+  Bluetooth brings it back). That case is exactly what the button is for.
+- Not tried on the phone when this was written: whether the profile reports reach an
+  ordinary app, and what Android's list of players contains on this phone.
+
 **The instrument** (built on 28 November 2026, not yet on the phone)
 
 - `audio/AidChannels` journals what the Bluetooth stack reports for the selected hearing

@@ -2,6 +2,7 @@ package io.github.domicc.lara.shots
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import io.github.domicc.lara.core.audio.ChannelNow
 import io.github.domicc.lara.core.journal.JournalRecord
 import io.github.domicc.lara.core.screen.Answer
 import io.github.domicc.lara.core.screen.Answers
@@ -148,7 +149,7 @@ class DebugShots : ShotTest() {
     fun zaehler() = zaehler("debug-zaehler")
 
     @Test
-    fun zaehlerFullLength() = zaehler("debug-zaehler-full", pageHeightDp = 1260)
+    fun zaehlerFullLength() = zaehler("debug-zaehler-full", pageHeightDp = 1720)
 
     /** A day on which nothing happened yet, and openings whose length is not known. */
     @Test
@@ -301,7 +302,13 @@ class DebugShots : ShotTest() {
         screens: List<Screen> = Screens.all,
         pageHeightDp: Int? = null,
     ) = shot(name, screens, pageHeightDp) {
-        Framed(facts, DebugTab.ZAEHLER) { DebugZaehlerContent(ZaehlerScreen.of(stats), onTab = {}) }
+        Framed(facts, DebugTab.ZAEHLER) {
+            DebugZaehlerContent(
+                ZaehlerScreen.of(stats, ChannelNow(watching = true, aidConnected = true, mediaOpenMs = 34_000, voiceClosedMs = 41 * 60_000L)),
+                onTab = {},
+                answer = "14:52:07 · Der Musik-Kanal ist offen, seit 34 s (niemand spielt). Solange bleibt das Hörgerät in seinem Streaming-Programm.",
+            )
+        }
     }
 
     private fun liveTest(

@@ -1,5 +1,10 @@
 package io.github.domicc.lara.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.domicc.lara.core.screen.ChannelWords
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -139,7 +144,21 @@ fun DebugPlace(state: ScreenState, where: Where, presses: Presses, marker: TextF
                 liveScan = scanning,
             )
         }
-        DebugTab.ZAEHLER -> DebugZaehlerContent(ZaehlerScreen.of(state.today), onTab, liveScan = scanning)
+        DebugTab.ZAEHLER -> {
+            // what the app answered to "Ich höre gerade nichts"; gone when the tab is left
+            var answer by remember { mutableStateOf<String?>(null) }
+            DebugZaehlerContent(
+                ZaehlerScreen.of(state.today, state.channels),
+                onTab,
+                liveScan = scanning,
+                onReport = {
+                    val now = app.channels.report(InputSource.SCREEN.word)
+                    val clock = LocalTime.now(zone).truncatedTo(ChronoUnit.SECONDS)
+                    answer = "$clock · " + ChannelWords.verdict(now)
+                },
+                answer = answer,
+            )
+        }
         DebugTab.LIVE_TEST -> DebugLiveTest(state, scan, onTab)
         DebugTab.PROTOKOLL -> {
             val journal = state.journal

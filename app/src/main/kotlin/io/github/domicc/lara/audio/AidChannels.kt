@@ -3,18 +3,23 @@ package io.github.domicc.lara.audio
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHeadset
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.PowerManager
 import android.os.SystemClock
 import io.github.domicc.lara.announce.Announcer
+import io.github.domicc.lara.core.audio.ChannelNow
+import io.github.domicc.lara.core.audio.ChannelWatch
 import io.github.domicc.lara.core.audio.StuckVoiceLink
 import io.github.domicc.lara.core.journal.JournalNames
 import io.github.domicc.lara.input.InputRouter
@@ -79,11 +84,33 @@ import java.util.concurrent.atomic.AtomicReference
  * process lives for days and the owner shares single days, so the first line of every day
  * file says it again ([watching]).
  *
- * What was open when the process started is known for the voice link only
- * (`aid_channels_at_start`, once the hands-free service can be asked). No connection to the
- * A2DP service is opened for the media side: whether a stream plays at process start is
- * unknown until the first report, and the end of such a stream reads `not_playing` like the
- * report at a connect. Its time is in no number.
+ * What was open when the process started: `aid_channels_at_start` for the voice link, once the
+ * hands-free service can be asked, and `aid_media_at_start` for the media stream, once the
+ * A2DP service can. The end of a stream that began before the process still reads
+ * `not_playing`, like the report at a connect, and its time is in no number.
+ *
+ * Since build 41, for the owner's report that an announcement sometimes seems never to be over
+ * and he hears nothing (4 December 2026), the class also says what the phone knows while a
+ * channel is open, so that such a case shows without anybody having watched:
+ * - Every `aid_media_stream` line carries `players`: what Android lists as playing at that
+ *   moment, by usage ("media", "sonification"). That tells a touch sound from music.
+ * - `aid_channel_open`: a look at a channel that stays open, after 15 s, a minute, five
+ *   minutes and then every quarter of an hour ([ChannelWatch]). It carries `channel`,
+ *   `openMs`, the players, the audio mode, and what the Bluetooth services answer when asked
+ *   directly (`a2dpPlaying`, `hfpAudio`). For the media stream `nobodyPlays=true` marks the
+ *   case to look for: open, although no announcement of this app plays or has just ended and
+ *   Android lists no player. The looks are timers and come late while the phone sleeps;
+ *   `openMs` is right all the same.
+ * - `aid_profile`: the hearing aid's media or hands-free profile connected or disconnected.
+ * - A channel whose end was never reported is closed in the books when its profile
+ *   disconnects, when Bluetooth goes off, or when a look finds the service saying it is
+ *   closed. The closing line then carries `seen` with the reason (`profile_disconnected`,
+ *   `bluetooth_off`, `asked`). Before that, a voice link that was up when Bluetooth was
+ *   switched off stayed "connected" in the journal for good.
+ * - `aid_report`: everything above in one line, written when the owner presses "Ich höre
+ *   gerade nichts" or a command asks ([report]).
+ * For the direct questions a connection to the A2DP service is opened as well
+ * (`aid_media_at_start` says whether a stream was playing when it answered).
  *
  * No address is journaled: every line here is about the one selected device.
  *
@@ -134,11 +161,42 @@ class AidChannels(
     @Volatile
     private var voiceDownAt = Long.MIN_VALUE
 
+    /** When the media stream was last reported closed; null if this process has not seen that. */
+    private var mediaClosedAt: Long? = null
+
+    /** When the voice link was last reported down; null if this process has not seen that. */
+    private var voiceClosedAt: Long? = null
+
+    /**
+     * When the A2DP service, asked directly, said that a stream plays which no report has
+     * announced: one that began before this process. For the screen only; no number counts it.
+     */
+    private var mediaFoundOpenAt: Long? = null
+
+    /** The same for a voice link that was up when the process started. */
+    private var voiceFoundOpenAt: Long? = null
+
+    /** The looks at a channel that stays open ([ChannelWatch]); null while it is closed. */
+    private var mediaLooks: Job? = null
+    private var voiceLooks: Job? = null
+
+    /** The A2DP service, for direct questions; null until it answers and after Bluetooth went off. */
+    @Volatile
+    private var a2dp: BluetoothA2dp? = null
+    private var a2dpAsked = false
+
     /** The follow-up that is looking after a voice link right now, if any. */
     private val followUp = AtomicReference<Job?>(null)
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                val adapterState = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
+                if (adapterState == BluetoothAdapter.STATE_TURNING_OFF || adapterState == BluetoothAdapter.STATE_OFF) {
+                    closeUnreported("bluetooth_off", media = true, voice = true)
+                }
+                return
+            }
             val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
             if (!headsetLink.store.isSelected(device)) return
             val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
@@ -146,6 +204,8 @@ class AidChannels(
                 BluetoothA2dp.ACTION_PLAYING_STATE_CHANGED -> onMediaStream(state)
                 BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED ->
                     onVoiceLink(state, intent.getIntExtra(BluetoothProfile.EXTRA_PREVIOUS_STATE, -1))
+                BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> onProfile("media", state)
+                BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED -> onProfile("handsfree", state)
             }
         }
     }
@@ -167,6 +227,8 @@ class AidChannels(
             // moment the receiver can be registered if it could not be at process start.
             watch("hfp_proxy_ready")
             val voiceLink = withContext(Dispatchers.Default) { voiceLinkUp(headset) }
+            // up before this process looked, since nobody knows when: for the screen only
+            if (voiceLink == true && voiceSince == null) voiceFoundOpenAt = SystemClock.elapsedRealtime()
             journal.log(
                 "aid_channels_at_start",
                 mapOf(
@@ -201,6 +263,9 @@ class AidChannels(
         val filter = IntentFilter().apply {
             addAction(BluetoothA2dp.ACTION_PLAYING_STATE_CHANGED)
             addAction(BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED)
+            addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
         try {
             // Exported: the sender is the Bluetooth app, not the system uid. With
@@ -208,6 +273,7 @@ class AidChannels(
             context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
             watching = true
             journal.log("aid_channels_watching", mapOf("at" to at))
+            askA2dp()
         } catch (e: Exception) {
             journal.log("aid_channels_error", mapOf("at" to at, "exception" to e.toString()))
         }
@@ -223,6 +289,9 @@ class AidChannels(
                 // stream that was not, so the stop in between was lost and this start is
                 // the one the next stop belongs to.
                 mediaSince = now
+                mediaFoundOpenAt = null
+                mediaLooks?.cancel()
+                mediaLooks = looks(MEDIA, now)
             }
             BluetoothA2dp.STATE_NOT_PLAYING -> {
                 val since = mediaSince
@@ -239,12 +308,17 @@ class AidChannels(
                     fields[JournalNames.ON_MS] = now - since
                 }
                 mediaSince = null
+                mediaFoundOpenAt = null
+                mediaClosedAt = now
+                mediaLooks?.cancel()
+                mediaLooks = null
             }
             else -> fields[JournalNames.STATE] = state.toString()
         }
         val reason = announcer.playing ?: announcer.lastEnded?.takeIf { now - it.elapsedMs <= ANNOUNCE_TAIL_MS }?.reason
         fields[JournalNames.ANNOUNCING] = reason != null
         if (reason != null) fields["announceReason"] = reason
+        fields["players"] = players()
         journal.log(JournalNames.AID_MEDIA_STREAM, fields)
     }
 
@@ -283,6 +357,9 @@ class AidChannels(
                         fields["repeated"] = true
                     } else {
                         voiceSince = now
+                        voiceFoundOpenAt = null
+                        voiceLooks?.cancel()
+                        voiceLooks = looks(VOICE, now)
                     }
                 }
             }
@@ -304,6 +381,7 @@ class AidChannels(
                 forgetVoiceLink()
                 // for the follow-up, either way: Android says that no link is up now
                 voiceDownAt = now
+                voiceClosedAt = now
             }
             else -> {
                 fields[JournalNames.STATE] = state.toString()
@@ -318,6 +396,212 @@ class AidChannels(
         voiceSince = null
         voiceInSession = false
         voiceCallSince = null
+        voiceFoundOpenAt = null
+        voiceLooks?.cancel()
+        voiceLooks = null
+    }
+
+    /** The hearing aid's media or hands-free profile connected or disconnected. */
+    private fun onProfile(profile: String, state: Int) {
+        val word = when (state) {
+            BluetoothProfile.STATE_CONNECTED -> "connected"
+            BluetoothProfile.STATE_CONNECTING -> "connecting"
+            BluetoothProfile.STATE_DISCONNECTING -> "disconnecting"
+            BluetoothProfile.STATE_DISCONNECTED -> "disconnected"
+            else -> state.toString()
+        }
+        journal.log("aid_profile", mapOf("profile" to profile, JournalNames.STATE to word))
+        if (state == BluetoothProfile.STATE_DISCONNECTED) {
+            closeUnreported("profile_disconnected", media = profile == "media", voice = profile == "handsfree")
+        }
+    }
+
+    /**
+     * Closes in the books a channel that cannot be open any more although its end was never
+     * reported, with the usual closing line and how the app knows ([seen]). Without this a
+     * voice link that was up when Bluetooth was switched off stayed "connected" for good
+     * (seen in the journal of 4 December 2026), and the screen would call it open for hours.
+     */
+    private fun closeUnreported(seen: String, media: Boolean, voice: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        if (seen == "bluetooth_off") a2dp = null
+        if (media) {
+            mediaSince?.let { since ->
+                journal.log(
+                    JournalNames.AID_MEDIA_STREAM,
+                    mapOf(
+                        JournalNames.STATE to JournalNames.STATE_STOPPED,
+                        JournalNames.ON_MS to now - since,
+                        JournalNames.ANNOUNCING to (announcer.playing != null),
+                        "seen" to seen,
+                    ),
+                )
+                mediaClosedAt = now
+            }
+            mediaSince = null
+            mediaFoundOpenAt = null
+            mediaLooks?.cancel()
+            mediaLooks = null
+        }
+        if (voice) {
+            voiceSince?.let { since ->
+                val fields = LinkedHashMap<String, Any?>()
+                fields[JournalNames.STATE] = JournalNames.STATE_DISCONNECTED
+                fields[JournalNames.ON_MS] = now - since
+                voiceCallSince?.let { fields[JournalNames.CALL_MS] = now - maxOf(it, since) }
+                fields[JournalNames.SESSION] = voiceInSession
+                fields["mode"] = modeWord(audio.mode)
+                fields["seen"] = seen
+                journal.log(JournalNames.HFP_AUDIO_STATE, fields)
+                voiceDownAt = now
+                voiceClosedAt = now
+            }
+            forgetVoiceLink()
+        }
+    }
+
+    /**
+     * Looks at a channel for as long as it stays open ([ChannelWatch.nextLookMs]). The job is
+     * cancelled by the report that closes the channel.
+     */
+    private fun looks(channel: String, since: Long): Job = scope.launch {
+        while (true) {
+            val next = ChannelWatch.nextLookMs(SystemClock.elapsedRealtime() - since)
+            delay(since + next - SystemClock.elapsedRealtime())
+            val now = SystemClock.elapsedRealtime()
+            val truth = asked()
+            val fields = LinkedHashMap<String, Any?>()
+            fields["channel"] = channel
+            fields["openMs"] = now - since
+            fields.putAll(about(now, truth))
+            journal.log("aid_channel_open", fields)
+            // the service says the channel is closed: its end was never reported
+            if (channel == MEDIA && truth.a2dpPlaying == false) closeUnreported("asked", media = true, voice = false)
+            if (channel == VOICE && truth.hfpAudio == false) closeUnreported("asked", media = false, voice = true)
+        }
+    }
+
+    /** What the Bluetooth services answer when asked directly; null where nobody can be asked. */
+    private class Asked(val a2dpPlaying: Boolean?, val a2dpConnected: Boolean?, val hfpAudio: Boolean?, val hfpConnected: Boolean?)
+
+    @SuppressLint("MissingPermission")
+    private fun asked(): Asked {
+        val media = a2dp
+        val mediaAid = media?.let { service -> runCatching { service.connectedDevices.firstOrNull { headsetLink.store.isSelected(it) } }.getOrNull() }
+        val headset = headsetLink.current()
+        val voiceAid = headset?.let { runCatching { headsetLink.hearingAid(it) }.getOrNull() }
+        return Asked(
+            a2dpPlaying = if (media == null) null else mediaAid?.let { runCatching { media.isA2dpPlaying(it) }.getOrNull() } ?: false,
+            a2dpConnected = if (media == null) null else mediaAid != null,
+            hfpAudio = if (headset == null) null else voiceAid?.let { runCatching { headset.isAudioConnected(it) }.getOrNull() } ?: false,
+            hfpConnected = if (headset == null) null else voiceAid != null,
+        )
+    }
+
+    /** What the phone knows about its sound right now, for a look and for a report. */
+    private fun about(now: Long, truth: Asked): Map<String, Any?> {
+        val players = players()
+        val ended = announcer.lastEnded
+        val endedAgo = ended?.let { now - it.elapsedMs }
+        val fields = LinkedHashMap<String, Any?>()
+        fields["players"] = players
+        fields["nobodyPlays"] = ChannelWatch.nobodyPlays(announcer.playing != null, endedAgo, players.size)
+        fields[JournalNames.ANNOUNCING] = announcer.playing != null
+        if (ended != null) {
+            fields["lastAnnouncement"] = ended.reason
+            fields["lastAnnouncementAgoMs"] = endedAgo
+        }
+        fields[JournalNames.SESSION] = SessionService.busy
+        fields["mode"] = modeWord(audio.mode)
+        fields["musicActive"] = audio.isMusicActive
+        fields["a2dpPlaying"] = truth.a2dpPlaying
+        fields["a2dpConnected"] = truth.a2dpConnected
+        fields["hfpAudio"] = truth.hfpAudio
+        fields["hfpConnected"] = truth.hfpConnected
+        return fields
+    }
+
+    /** What Android lists as playing right now, by usage; this app's own players included. */
+    private fun players(): List<String> =
+        runCatching { audio.activePlaybackConfigurations.map { usageWord(it.audioAttributes.usage) } }.getOrDefault(emptyList())
+
+    /**
+     * The two channels as the phone sees them right now, for the screen. Asks the hands-free
+     * service whether the hearing aid is connected and Android what plays; main thread.
+     */
+    fun now(): ChannelNow {
+        val now = SystemClock.elapsedRealtime()
+        val own = announcer.playing ?: announcer.lastEnded?.takeIf { now - it.elapsedMs <= ANNOUNCE_TAIL_MS }?.reason
+        val mediaOpen = mediaSince ?: mediaFoundOpenAt
+        val voiceOpen = voiceSince ?: voiceFoundOpenAt
+        return ChannelNow(
+            watching = watching,
+            aidConnected = if (headsetLink.current() == null) null else headsetLink.hearingAidConnected(),
+            mediaOpenMs = mediaOpen?.let { now - it },
+            mediaOwn = own,
+            players = if (mediaOpen != null) players() else emptyList(),
+            voiceOpenMs = voiceOpen?.let { now - it },
+            voiceOwner = when {
+                voiceCallSince != null || InputRouter.isCall(audio.mode) -> ChannelNow.VoiceOwner.CALL
+                voiceInSession || SessionService.busy -> ChannelNow.VoiceOwner.SESSION
+                else -> ChannelNow.VoiceOwner.OTHER
+            },
+            mediaClosedMs = mediaClosedAt?.let { now - it },
+            voiceClosedMs = voiceClosedAt?.let { now - it },
+        )
+    }
+
+    /**
+     * Writes down everything the phone knows about the two channels at this moment
+     * (`aid_report`) and returns it. For the moment the owner hears nothing: the line says
+     * whether the phone still holds a channel open, since when, who plays, and what the
+     * Bluetooth services answer when asked directly. Main thread.
+     *
+     * @param origin who asked: the screen or a command
+     */
+    fun report(origin: String): ChannelNow {
+        val now = SystemClock.elapsedRealtime()
+        val state = now()
+        val fields = LinkedHashMap<String, Any?>()
+        fields["origin"] = origin
+        fields["watching"] = state.watching
+        fields["aidConnected"] = state.aidConnected
+        fields["mediaOpen"] = state.mediaOpenMs != null
+        state.mediaOpenMs?.let { fields["mediaOpenMs"] = it }
+        state.mediaClosedMs?.let { fields["mediaClosedAgoMs"] = it }
+        fields["voiceOpen"] = state.voiceOpenMs != null
+        state.voiceOpenMs?.let {
+            fields["voiceOpenMs"] = it
+            fields["voiceOwner"] = state.voiceOwner.word
+        }
+        state.voiceClosedMs?.let { fields["voiceClosedAgoMs"] = it }
+        fields.putAll(about(now, asked()))
+        journal.log("aid_report", fields)
+        return state
+    }
+
+    /** Asks for the A2DP service once the permission is there; the answer comes later, or never without Bluetooth. */
+    private fun askA2dp() {
+        if (a2dpAsked) return
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return
+        a2dpAsked = runCatching {
+            adapter.getProfileProxy(
+                context,
+                object : BluetoothProfile.ServiceListener {
+                    override fun onServiceConnected(profile: Int, service: BluetoothProfile) {
+                        a2dp = service as? BluetoothA2dp
+                        val truth = asked()
+                        if (truth.a2dpPlaying == true && mediaSince == null) mediaFoundOpenAt = SystemClock.elapsedRealtime()
+                        journal.log("aid_media_at_start", mapOf("playing" to truth.a2dpPlaying, "connected" to truth.a2dpConnected))
+                    }
+
+                    override fun onServiceDisconnected(profile: Int) {
+                        a2dp = null
+                    }
+                },
+                BluetoothProfile.A2DP,
+            )
+        }.getOrDefault(false)
     }
 
     /** Remembers the moment the phone went into a call, ringing included, for the link that is up or coming up. */
@@ -444,7 +728,26 @@ class AidChannels(
 
         /** How much longer than the last look the follow-up's wake lock lasts at most. */
         const val FOLLOW_UP_WAKE_MARGIN_MS = 5_000L
+
+        /** The two channels by the names the journal uses for them. */
+        const val MEDIA = "media"
+        const val VOICE = "voice"
     }
+}
+
+/** Android's usage of a player as a word for the journal; one this build does not know as its number. */
+internal fun usageWord(usage: Int): String = when (usage) {
+    AudioAttributes.USAGE_MEDIA -> "media"
+    AudioAttributes.USAGE_GAME -> "game"
+    AudioAttributes.USAGE_ASSISTANCE_SONIFICATION -> "sonification"
+    AudioAttributes.USAGE_NOTIFICATION, AudioAttributes.USAGE_NOTIFICATION_EVENT -> "notification"
+    AudioAttributes.USAGE_NOTIFICATION_RINGTONE -> "ringtone"
+    AudioAttributes.USAGE_ALARM -> "alarm"
+    AudioAttributes.USAGE_VOICE_COMMUNICATION, AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING -> "voice_communication"
+    AudioAttributes.USAGE_ASSISTANT -> "assistant"
+    AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE -> "navigation"
+    AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY -> "accessibility"
+    else -> "usage_$usage"
 }
 
 /** `AudioManager.mode` as a word for the journal; a mode this build does not know as its number. */

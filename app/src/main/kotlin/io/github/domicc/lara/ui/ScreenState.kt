@@ -16,6 +16,7 @@ import io.github.domicc.lara.LaraApp
 import io.github.domicc.lara.announce.HourlyAnnouncement
 import io.github.domicc.lara.audio.SessionService
 import io.github.domicc.lara.calendar.CalendarStatus
+import io.github.domicc.lara.core.audio.ChannelNow
 import io.github.domicc.lara.core.announce.AnnounceSettings
 import io.github.domicc.lara.core.announce.VolumeLive
 import io.github.domicc.lara.core.announce.VolumeReport
@@ -81,6 +82,10 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
 
     /** What became of the last announcement and of its volume. */
     var report: VolumeReport? by mutableStateOf(app.volume.report.value)
+        private set
+
+    /** The two sound channels to the hearing aid as the phone sees them right now. */
+    var channels: ChannelNow by mutableStateOf(app.channels.now())
         private set
 
     /** Today's counters. */
@@ -162,6 +167,7 @@ class ScreenState internal constructor(private val app: LaraApp, private val con
     }
 
     private fun look() {
+        channels = app.channels.now()
         facts = readFacts()
         zone = facts.zone
         start = StartScreen.of(facts)

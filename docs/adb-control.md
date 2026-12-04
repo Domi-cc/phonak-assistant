@@ -54,6 +54,7 @@ lara -a lara.MARK --es text "'ab jetzt 2 h Ruhe'"
 | `lara.MARK` | `--es text "..."` | Writes a `marker` line with this text into the journal. |
 | `lara.PRESS` | `--ei button 1..4` (default 1), `--es gesture <word>` (default `press`), `--ei missed 0..99` (default 0) | Simulates a press of the remote. See below. |
 | `lara.STATUS` | none | Changes nothing. Answers with the settings and the state of the app. |
+| `lara.REPORT` | none | Writes down what the phone knows about the two sound channels to the hearing aid at this moment (`aid_report`), like "Ich höre gerade nichts" under "Debug", "Zähler", and answers with the short form. See below. |
 | `lara.CALENDAR` | none | Plans the calendar reminders anew, as a change in the calendar would, and answers with the numbers of that plan. See below. |
 | `lara.REHEARSE` | none | Plays the reminder for the next appointment as it sounds ten minutes before it, like "Erinnerung testen" under "Ansagen". See below. |
 
@@ -132,6 +133,19 @@ Match the fields by name, not by position.
 - `calendar` is the state of the spoken calendar reminders ("Termine ansagen"): `off`, `on`, or `no_permission` if they are switched on but the app may not read the calendar.
 - `channel`, `level` and `leadin` are the settings of the place "Ansagen" on the screen, as `lara.SET` takes them. `level` is `off` or the step the app sets for an announcement in the channel `media`; with `channel=assistant` a step is shown here too, but the app sets no volume in that channel.
 - `mediaStep` is the phone's media volume right now, as step/highest step. It is the hearing aid's only while `mediaToAid=true`, which means that Android would send media to the selected hearing aid and to nothing else; with another output the step is that output's. `mediaMuted=true` means that media are muted, by hand or by Do Not Disturb: announcements in the channel `media` are then silent.
+- `aidMedia` and `aidVoice` are the two sound channels to the hearing aid as the phone sees them: `closed`, `open:<ms>ms` with how long, or `unknown` while the reports of the Bluetooth stack do not reach the app. `players` is what Android lists as playing right now, by usage (`media`, `sonification`, `notification`, ...), or `none`; it is only asked while the media stream is open.
+
+### The owner hears nothing: `lara.REPORT`
+
+```sh
+lara -a lara.REPORT
+```
+
+The answer is `ok aidMedia=... aidVoice=... players=...`, as in `lara.STATUS`. The journal gets one line, `aid_report`, with everything the phone knows at that moment: whether each channel is open and for how long or how long ago it closed, whose the voice link is, the players, `nobodyPlays` (the media stream is open although no announcement of this app plays or has just ended and Android lists no player), the audio mode, and what the Bluetooth services answer when asked directly (`a2dpPlaying`, `a2dpConnected`, `hfpAudio`, `hfpConnected`). The button "Ich höre gerade nichts" writes the same line with `origin=screen`.
+
+Without anybody asking, the app looks at a channel that stays open after 15 s, a minute, five minutes and then every quarter of an hour, and writes `aid_channel_open` with the same fields. To find the cases afterwards: `tools/device.sh lines 'aid_channel_open|aid_report|aid_profile' 40`.
+
+What none of this can show is the hearing aid itself. If the phone holds no channel open and he still hears nothing, the cause is not an open channel of the phone.
 
 ### How loud announcements are
 
